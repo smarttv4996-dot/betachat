@@ -176,7 +176,7 @@
 //      excluded from the cache exactly like /.netlify/* always was. Same shell files.
 // v89: adds the Cloudflare API proxy (server-side file); no client logic changed.
 // v90: server-only upload-signature and verification-auth repair; client logic unchanged.
-const CACHE_NAME = "betachat-shell-v109";
+const CACHE_NAME = "betachat-shell-v110";
 const SHELL_URLS = [
   "./",
   "./index.html",

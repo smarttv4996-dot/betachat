@@ -639,22 +639,35 @@ const forwardChatList = el("forward-chat-list");
 const forwardSendBtn = el("forward-send-btn");
 const pollBtn = el("poll-btn");
 const composerAttachmentMenu = document.querySelector(".composer-attachment-menu");
-if (composerAttachmentMenu) {
-  document.addEventListener("click", (event) => {
-    if (!composerAttachmentMenu.open) return;
-    if (composerAttachmentMenu.contains(event.target)) {
-      if (event.target.closest(".attach-btn")) composerAttachmentMenu.open = false;
-      return;
+function setupComposerAttachmentMenu(menu, documentRef, windowRef) {
+  if (!menu) return;
+  const toggle = menu.querySelector(".composer-attachment-toggle");
+  if (!toggle) return;
+  const setOpen = (open) => {
+    menu.classList.toggle("is-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+  };
+  toggle.addEventListener("click", () => setOpen(toggle.getAttribute("aria-expanded") !== "true"));
+  menu.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-attachment-input]");
+    if (button) el(button.dataset.attachmentInput)?.click();
+    if (event.target.closest(".attach-btn")) {
+      setOpen(false);
+      if (windowRef.matchMedia("(max-width: 720px)").matches && menu.contains(documentRef.activeElement)) toggle.focus();
     }
-    composerAttachmentMenu.open = false;
   });
-  composerAttachmentMenu.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      composerAttachmentMenu.open = false;
-      composerAttachmentMenu.querySelector("summary")?.focus();
-    }
+  documentRef.addEventListener("click", (event) => {
+    if (toggle.getAttribute("aria-expanded") === "true" && !menu.contains(event.target)) setOpen(false);
   });
+  documentRef.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || toggle.getAttribute("aria-expanded") !== "true") return;
+    setOpen(false);
+    toggle.focus();
+  });
+  const phone = windowRef.matchMedia("(max-width: 720px)");
+  phone.addEventListener?.("change", () => { if (!phone.matches) setOpen(false); });
 }
+setupComposerAttachmentMenu(composerAttachmentMenu, document, window);
 const pollModalBackdrop = el("modal-poll-backdrop");
 const pollCloseBtn = el("poll-close-btn");
 const pollQuestionInput = el("poll-question-input");
@@ -2657,7 +2670,7 @@ function loadOwnerDiagnostics() {
   DIAG_VALUE_IDS.forEach((id) => { const n = el(id); if (n) n.classList.add("is-pending"); });
   if (ownerDiagStatus) { ownerDiagStatus.hidden = false; ownerDiagStatus.textContent = "Checking live usage…"; }
   ownerTools("diagnostics-summary").then((d) => {
-    diagSet("owner-diag-version", "v109 (" + (d.swNamespace || "betachat-shell-v109") + ")");
+    diagSet("owner-diag-version", "v110 (" + (d.swNamespace || "betachat-shell-v110") + ")");
     diagSet("owner-diag-rules", d.rulesShaExpected ? d.rulesShaExpected.slice(0, 12) + "…" : "—");
     diagSet("owner-diag-backend", d.bundle || "—");
     const c = d.counts || {};

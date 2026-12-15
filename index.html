@@ -235,19 +235,19 @@
         <div id="mention-picker" class="mention-picker hidden"></div>
         <div id="broadcast-readonly-note" class="broadcast-readonly-note hidden" role="note">📢 This is an announcement channel — only the owner and admins can post here. Members are hidden.</div>
         <div class="composer">
-          <details class="composer-attachment-menu">
-            <summary class="icon-btn" aria-label="More attachments" title="More attachments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
-            <div class="composer-attachment-options" aria-label="Message attachments">
-          <label for="image-input" class="icon-btn attach-btn" title="Send a photo" aria-label="Send a photo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m5.5 17 4.5-4 3 2.5 2.2-2 3.3 3.5"/></svg></label>
+          <div class="composer-attachment-menu">
+            <button type="button" class="icon-btn composer-attachment-toggle" aria-label="More attachments" title="More attachments" aria-expanded="false" aria-controls="composer-attachment-options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+            <div id="composer-attachment-options" class="composer-attachment-options" aria-label="Message attachments">
+          <button type="button" data-attachment-input="image-input" class="icon-btn attach-btn" title="Send a photo" aria-label="Send a photo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m5.5 17 4.5-4 3 2.5 2.2-2 3.3 3.5"/></svg></button>
           <input id="image-input" type="file" accept="image/*" class="hidden" />
-          <label for="file-input" class="icon-btn attach-btn" title="Send a file" aria-label="Send a file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20.3 11-8.2 8.2a5 5 0 0 1-7.1-7.1l8.2-8.2a3.4 3.4 0 0 1 4.8 4.8l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5"/></svg></label>
+          <button type="button" data-attachment-input="file-input" class="icon-btn attach-btn" title="Send a file" aria-label="Send a file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20.3 11-8.2 8.2a5 5 0 0 1-7.1-7.1l8.2-8.2a3.4 3.4 0 0 1 4.8 4.8l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5"/></svg></button>
           <input id="file-input" type="file" class="hidden" />
           <button type="button" id="bot-attachment-open" class="icon-btn attach-btn bot-only-control hidden" aria-label="Ask the Bot about an image or PDF" title="Ask Bot about an image or PDF">▧</button>
           <input id="bot-attachment-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="hidden" />
           <button type="button" id="poll-btn" class="icon-btn attach-btn" title="Create a poll" aria-label="Create a poll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="12" width="3.4" height="8" rx="1"/><rect x="10.3" y="7" width="3.4" height="13" rx="1"/><rect x="16.6" y="4" width="3.4" height="16" rx="1"/></svg></button>
           <button type="button" id="voice-btn" class="icon-btn attach-btn hidden" title="Record a voice message" aria-label="Record a voice message"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg></button>
             </div>
-          </details>
+          </div>
           <div id="voice-strip" class="voice-strip hidden">
             <span id="voice-dot" class="voice-dot" aria-hidden="true"></span>
             <span id="voice-time" class="voice-time">0:00</span>

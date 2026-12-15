@@ -1896,11 +1896,11 @@ html[data-theme] .empty-copy { max-width: 38ch; }
   html[data-theme] .back-btn.show-mobile:active { transition: none; transform: none; }
 }
 
-/* Phone composer: group secondary actions behind one compact plus button.
-   On desktop the details wrapper is transparent and its actions stay inline. */
+/* Phone composer: group secondary actions behind one compact plus button. */
 .composer-attachment-menu { display: contents; }
-.composer-attachment-menu > summary { display: none; }
+.composer-attachment-toggle { display: none; }
 .composer-attachment-options { display: contents; }
+.composer.recording .composer-attachment-menu { display: none; }
 @media (max-width: 720px) {
   html[data-theme] .composer { position: relative; gap: 4px; }
   html[data-theme] .composer-attachment-menu {
@@ -1909,7 +1909,7 @@ html[data-theme] .empty-copy { max-width: 38ch; }
     flex: 0 0 40px;
     order: 0;
   }
-  html[data-theme] .composer-attachment-menu > summary {
+  html[data-theme] .composer-attachment-toggle {
     display: grid;
     place-items: center;
     width: 40px;
@@ -1919,10 +1919,11 @@ html[data-theme] .empty-copy { max-width: 38ch; }
     background: transparent;
     color: var(--t-text-2);
     cursor: pointer;
-    list-style: none;
+    touch-action: manipulation;
+    transition: background-color var(--ui-dur-press, 110ms) var(--ui-ease, ease),
+                transform var(--ui-dur-press, 110ms) var(--ui-ease, ease);
   }
-  html[data-theme] .composer-attachment-menu > summary::-webkit-details-marker { display: none; }
-  html[data-theme] .composer-attachment-menu > summary svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  html[data-theme] .composer-attachment-toggle svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   html[data-theme] .composer-attachment-options {
     position: absolute;
     z-index: 30;
@@ -1931,14 +1932,21 @@ html[data-theme] .empty-copy { max-width: 38ch; }
     display: none;
     flex-direction: column;
     gap: 4px;
-    min-width: 204px;
+    width: min(204px, calc(100vw - 16px));
+    min-width: 0;
+    max-height: calc(var(--visual-viewport-height, 100dvh) - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 7px;
     border: 1px solid var(--t-border);
     border-radius: 16px;
     background: var(--t-surface-2);
     box-shadow: var(--t-shadow-md, 0 12px 30px rgba(0,0,0,.24));
   }
-  html[data-theme] .composer-attachment-menu[open] .composer-attachment-options { display: flex; }
+  html[data-theme] .composer-attachment-menu.is-open .composer-attachment-options {
+    display: flex;
+    animation: composer-attachments-in var(--ui-dur-press, 110ms) ease-out;
+  }
   html[data-theme] .composer-attachment-options .attach-btn {
     display: flex;
     align-items: center;
@@ -1953,13 +1961,32 @@ html[data-theme] .empty-copy { max-width: 38ch; }
     text-align: left;
     font: inherit;
   }
-  html[data-theme] label[for="image-input"]::after { content: "Photo"; }
-  html[data-theme] label[for="file-input"]::after { content: "File"; }
+  html[data-theme] [data-attachment-input="image-input"]::after { content: "Photo"; }
+  html[data-theme] [data-attachment-input="file-input"]::after { content: "File"; }
   html[data-theme] #bot-attachment-open::after { content: "Ask Bot about a file"; }
   html[data-theme] #poll-btn::after { content: "Poll"; }
   html[data-theme] #voice-btn::after { content: "Voice message"; }
   html[data-theme] .composer-attachment-options .attach-btn:hover,
   html[data-theme] .composer-attachment-options .attach-btn:focus-visible { background: var(--t-surface-3); }
+  html[data-theme] .composer-attachment-toggle:focus-visible { outline: 2px solid var(--t-accent); outline-offset: 2px; }
+  html[data-theme] .composer-attachment-toggle:active { background: var(--t-surface-3); transform: scale(.96); }
   html[data-theme] .composer textarea.input { order: 1; flex: 1 1 120px; min-width: 0; width: auto; }
   html[data-theme] .composer .send-btn { order: 2; flex: 0 0 48px; }
+}
+@keyframes composer-attachments-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] .composer-attachment-menu.is-open .composer-attachment-options { animation: none; }
+  html[data-theme] .composer-attachment-toggle { transition: none; }
+  html[data-theme] .composer-attachment-toggle:active { transform: none; }
+}
+
+/* A 300px sidebar leaves no draft lane on narrow landscape phones. */
+@media (max-width: 720px) and (max-height: 500px) {
+  html[data-theme] .sidebar.hide-mobile,
+  html[data-theme] .sidebar.hide-mobile ~ .bottom-nav,
+  html[data-theme] .sidebar.hide-mobile ~ .fab { display: none; }
+  html[data-theme] .chat-panel { padding-bottom: 0; }
+  html[data-theme] .composer-attachment-options {
+    max-height: calc(var(--visual-viewport-height, 100dvh) - 123px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
 }

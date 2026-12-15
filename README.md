@@ -8,7 +8,7 @@ No build step: the folder is the app.
 |---|---|
 | **Live app** | https://betachat.pages.dev |
 | **Download** | [Releases](../../releases) — `app-debug.apk` (Android) or `betachat-web.zip` |
-| **Source snapshot** | v109 · 15 December 2026 |
+| **Source snapshot** | v110 · 15 December 2026 |
 
 ---
 
