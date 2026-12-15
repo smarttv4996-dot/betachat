@@ -1,0 +1,135 @@
+# BetaChat
+
+A real-time chat app built as plain HTML/CSS/JS on top of Firebase Realtime Database —
+messaging, groups, stories, friends, a help bot, and owner/admin dashboards.
+No build step: the folder is the app.
+
+| | |
+|---|---|
+| **Live app** | https://betachat.pages.dev |
+| **Download** | [Releases](../../releases) — `app-debug.apk` (Android) or `betachat-web.zip` |
+| **Source snapshot** | v109 · 15 December 2026 |
+
+---
+
+## What's in this repo
+
+```
+index.html                 the whole UI shell (screens, sheets, panels)
+css/style.css              base styles
+css/theme.css              dark/light, accents, festive + birthday skins
+css/owner-dashboard.css    owner dashboard
+js/config.js               Firebase web config + API base resolution
+js/app.js                  the app: auth, chats, groups, stories, presence, moderation
+js/admin-ui.js             admin dashboard
+js/owner-ui.js             owner dashboard
+js/permissions.js          one capability table shared by UI and docs
+js/audit-log.js            owner audit log
+js/notify.js               in-app + desktop notifications
+js/ui.js                   shared UI helpers
+js/sanitize.js             output escaping
+js/qrcode-lib.js           invite QR codes (bundled, no CDN)
+js/voicenotes.js           voice notes
+js/birthdays.js            birthday theme + wishes
+js/anniversaries.js        anniversary cards
+js/sparkline.js            dashboard mini-charts
+sw.js                      service worker (installability + offline shell)
+manifest.json              PWA manifest
+icons/                     app icons
+_worker.js                 Cloudflare Pages proxy to the functions host
+database.rules.json        the real Firebase Realtime Database rules
+```
+
+## What is **not** in this repo
+
+The serverless backend is deployed separately and is **not published here**. It is a
+fixed set of functions (`media-sign`, `media-delete`, `media-migrate`, `bot-ai-reply`,
+`send-notification`, `owner-tools`, `admin-block`, `link-preview`, and a few more) that
+hold the Cloudinary and AI credentials. `_worker.js` is only a transport proxy — it
+contains no secrets and performs no authorization by itself; every handler verifies the
+caller's Firebase ID token.
+
+A copy of this repo deployed on its own therefore gets the full chat experience
+(auth, messages, groups, stories, presence, friends, moderation, owner panels that read
+Firebase directly), while photo/file uploads, the AI bot's cloud answers and
+push notifications stay unavailable until you point `js/config.js` at your own
+functions host.
+
+## Run it locally
+
+```bash
+python -m http.server 8080
+# → http://localhost:8080
+```
+
+Opening `index.html` straight from disk (`file://`) will not work — Firebase auth and
+the service worker both need a real origin.
+
+`js/config.js` picks the API base from the hostname:
+
+- `*.pages.dev` → `/api` (Cloudflare Pages Functions)
+- anything else → `/.netlify/functions`
+
+Override it before `js/config.js` loads if you host somewhere else:
+
+```html
+<script>window.BC_CONFIG = { apiBase: "https://example.com/api" };</script>
+```
+
+## Deploy your own copy
+
+1. Drag this folder onto **Cloudflare Pages** (direct upload) or **Netlify Drop**.
+2. Open the Firebase console → **Realtime Database → Rules** and paste
+   `database.rules.json`. Never run in test mode: the default `auth != null` rules let
+   any signed-in visitor rewrite other people's data.
+3. Authentication → Sign-in method → enable **Email/Password** (and Google, if you want it).
+
+## About the Firebase config in `js/config.js`
+
+Those keys are **public by design** — every Firebase web app ships them to the browser.
+They do not grant access on their own. The actual security boundary is:
+
+1. `database.rules.json` (this repo) — per-path read/write rules, owner/admin checks
+   resolved from `ownerUids`/`ownerKeys`, validation on message shape and size.
+2. Firebase Authentication — passwords are never handled by this code.
+3. Recommended extras: **App Check** (attestation for web + Android) and an API-key
+   HTTP-referrer restriction in Google Cloud Console.
+
+Owner identity is **not** decided by `js/app.js`. The rules read `ownerUids` and
+`ownerKeys` from the database, so a crafted username cannot promote anyone.
+
+## Building the Android app
+
+`.github/workflows/release.yml` builds both artifacts on every push:
+
+- **`betachat-web.zip`** — the deployable site, byte-for-byte what is served.
+- **`app-debug.apk`** — a Capacitor 7 shell with `androidScheme: https` and
+  `CapacitorHttp` enabled, so cross-origin calls to the functions host skip CORS.
+
+The APK build injects `js/native-config.js` before `js/config.js`. On the web that file
+is never loaded; inside the app it pins the absolute API base, because the WebView origin
+is `https://localhost` and neither hostname branch would resolve.
+
+Pushing a `v*` tag publishes a release with both files attached:
+
+```bash
+git tag v109 && git push origin v109
+```
+
+**Debug builds are signed with the throwaway Android debug key** — fine for sideloading
+and testing, not acceptable for a Play Store release. A release build needs your own
+keystore, kept out of this repo.
+
+## Known limits
+
+- Anyone with a group's invite code can join it.
+- Invite codes and QR links are shared room keys, not per-person invitations.
+- Disappearing messages are a client-side convenience, not a cryptographic guarantee.
+- The free Firebase plan caps simultaneous connections and monthly transfer.
+
+## Rights
+
+© Ahsanul Arifin. Published for transparency, review and personal use.
+No license is granted for redistribution, resale, or hosting as a competing service.
+Third-party components keep their own licenses (bundled QR library, Firebase SDK from
+Google's CDN).

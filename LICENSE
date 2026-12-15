@@ -1,0 +1,20 @@
+Copyright (c) 2026 Ahsanul Arifin. All rights reserved.
+
+This repository is published so that people can read the source, review how the app
+works, and download and use the built app for personal use.
+
+Permission is NOT granted to redistribute this software, publish it as your own, host
+it as a competing service, or use it commercially, without prior written permission
+from the copyright holder.
+
+Third-party components retain their own licenses:
+
+- Firebase SDK — Apache License 2.0 (Google), loaded from gstatic.com
+- qrcode-lib.js — MIT (bundled, see the file header for the original notice)
+- Capacitor — MIT (build tooling only, not shipped in the web app)
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover" />
+<title>BetaChat</title>
+<meta name="description" content="BetaChat — private real-time chat with friends, groups, stories, and a helpful bot. Stay close to your people." />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#10181B" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/icon-180.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="BetaChat" />
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="css/theme.css" />
+<link rel="stylesheet" href="css/owner-dashboard.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700;800&family=Caveat:wght@500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="app-offline-banner" class="app-offline-banner" role="status" aria-live="polite" hidden><span aria-hidden="true">📡</span> <span id="app-offline-text">You're offline — new messages will arrive when your connection returns. Anything you send waits and goes by itself.</span></div>
+<div class="love-hearts" aria-hidden="true"><span>💗</span><span>💞</span><span>❤️</span><span>💗</span><span>💘</span><span>💞</span></div>
+  <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+  <div id="connection-banner" class="connection-banner hidden" role="status">
+    <span id="connection-banner-icon" class="connection-banner-icon">◌</span>
+    <span id="connection-banner-text">You’re offline. Messages will send when you reconnect.</span>
+    <button id="connection-retry-btn" class="connection-retry-btn">Retry</button>
+  </div>
+
+  <!-- SPLASH (shown while we check if you're already logged in) -->
+  <div id="screen-splash" class="screen centered splash-screen">
+    <div class="login-box splash-box">
+      <div class="logo logo-hero"><span>B</span></div>
+      <div class="title">BetaChat</div>
+      <div class="splash-tagline">YOUR PEOPLE, ONE PLACE</div>
+      <div class="loader"></div>
+      <div class="splash-loading-label">Loading…</div>
+    </div>
+    <div class="splash-wave" aria-hidden="true">
+      <svg viewBox="0 0 500 80" preserveAspectRatio="none"><path d="M0,40 C125,90 375,-10 500,40 L500,80 L0,80 Z"></path></svg>
+      <span class="splash-wave-caption">Stay close to your people.</span>
+    </div>
+  </div>
+
+  <!-- APP LOCK SCREEN (native only) -->
+  <div id="screen-applock" class="screen centered hidden">
+    <div class="login-box applock-box">
+      <div class="applock-brand"><div class="logo">B</div><span>BetaChat</span></div>
+      <div class="lock-symbol" aria-hidden="true">⌁</div>
+      <div class="title">Welcome back</div>
+      <div id="applock-status" class="applock-status">Unlock BetaChat to continue.</div>
+      <button id="applock-retry-btn" class="button full">Unlock</button>
+    </div>
+  </div>
+
+  <!-- LOGIN SCREEN -->
+  <div id="screen-login" class="screen centered hidden">
+    <div class="auth-orb auth-orb-one"></div>
+    <div class="auth-orb auth-orb-two"></div>
+    <div class="auth-layout">
+      <section class="auth-welcome" aria-label="Welcome to BetaChat">
+        <div class="brand-lockup">
+          <div class="logo" aria-hidden="true">B</div>
+          <span class="brand-name">BetaChat</span>
+        </div>
+        <div class="auth-welcome-copy">
+          <span class="eyebrow">YOUR PEOPLE, ONE PLACE</span>
+          <h1>Stay close to<br><em>your people.</em></h1>
+          <p>A bright little corner for sharing the everyday—messages, stories, and all the moments in between.</p>
+        </div>
+        <div class="auth-doodles" aria-hidden="true">
+          <span class="doodle doodle-heart">♥</span><span class="doodle doodle-star">✦</span><span class="doodle doodle-smile">☺</span>
+        </div>
+        <div class="auth-trust"><span class="auth-trust-dot"></span> Private conversations, made simple</div>
+      </section>
+      <div class="login-box">
+        <div class="auth-mobile-brand">
+          <div class="logo" aria-hidden="true">B</div><span>BetaChat</span>
+        </div>
+        <div class="auth-card-heading">
+          <div id="auth-card-title" class="title">Welcome back</div>
+          <div id="auth-card-subtitle" class="subtitle">Sign in to pick up where you left off.</div>
+        </div>
+
+      <div class="modal-tabs">
+        <button id="auth-tab-signin" class="tab-btn active">Sign in</button>
+        <button id="auth-tab-signup" class="tab-btn">Create account</button>
+      </div>
+
+      <div id="auth-pane-signin">
+        <div class="input-icon-field">
+          <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>
+          <input id="signin-username" class="input" placeholder="Username or email" aria-label="Username or email" maxlength="320" autocomplete="username" />
+        </div>
+        <div class="password-field input-icon-field">
+          <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <input id="signin-password" class="input" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" /><button type="button" class="password-toggle" data-password-target="signin-password" aria-label="Show password">Show</button>
+        </div>
+        <div id="signin-error" class="error"></div>
+        <button id="signin-btn" class="button full">Sign in</button>
+        <div class="forgot-password-link"><a href="#" id="forgot-password-link">Forgot password?</a></div>
+      </div>
+
+      <div id="auth-pane-forgot" class="hidden">
+        <div class="subtitle" style="margin-top:0;">Enter your username — we'll email a reset link to the address you signed up with.</div>
+        <input id="forgot-username" class="input" placeholder="Username" aria-label="Username" maxlength="24" autocomplete="username" />
+        <div id="forgot-error" class="error"></div>
+        <div id="forgot-success" class="success hidden">Reset link sent — check your email (and spam folder).</div>
+        <button id="forgot-btn" class="button full">Send reset link</button>
+        <div class="forgot-password-link"><a href="#" id="back-to-signin-link">Back to sign in</a></div>
+      </div>
+
+      <div id="auth-pane-signup" class="hidden">
+        <input id="signup-username" class="input" placeholder="Username (2–24 characters; _, . and - allowed)" aria-label="Username" maxlength="24" autocomplete="username" />
+        <input id="signup-email" class="input" type="email" placeholder="Email (used only for password reset)" aria-label="Email" autocomplete="email" />
+        <div class="password-field"><input id="signup-password" class="input" type="password" placeholder="Choose a password (6+ characters)" autocomplete="new-password" /><button type="button" class="password-toggle" data-password-target="signup-password" aria-label="Show password">Show</button></div>
+        <div id="signup-error" class="error"></div>
+        <button id="signup-btn" class="button full">Create account</button>
+      </div>
+
+      <!-- Google sign-in stays visible under both the sign in and create account panes -->
+      <div id="auth-google-row" class="auth-divider-row">
+        <div class="auth-divider"><span>or</span></div>
+        <button id="google-signin-btn" class="button ghost full google-btn"><svg class="google-g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg><span>Continue with Google</span></button>
+      </div>
+
+      <!-- Shown once, right after a brand-new Google account signs in, so it can claim a username -->
+      <div id="auth-pane-google-username" class="hidden">
+        <div class="subtitle" style="margin-top:0;">Pick a fresh username to finish setup. For an existing name with a missing mapping, ask an Admin for repair.</div>
+        <input id="google-username" class="input" placeholder="Username (2–24 characters; _, . and - allowed)" maxlength="24" autocomplete="username" />
+        <div id="google-username-error" class="error"></div>
+        <button id="google-username-btn" class="button full">Continue</button>
+        <div class="forgot-password-link"><a href="#" id="google-username-cancel-link">Use a different account</a></div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="screen-app" class="page hidden" role="main">
+    <div id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="sidebar-topbar">
+          <div class="title">BetaChat</div>
+          <div class="sidebar-topbar-actions">
+            <button id="sidebar-search-btn" class="icon-btn" title="Search" aria-label="Search conversations" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+            <div id="avatar-me" class="avatar small clickable" title="Edit profile"></div>
+            <button id="sidebar-menu-btn" class="icon-btn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+          </div>
+        </div>
+        <div class="sidebar-user"><div id="sidebar-user-name" class="sidebar-user-name"></div></div>
+      </div>
+      <div class="chat-search-wrap" id="chat-search-wrap">
+        <span aria-hidden="true">⌕</span><input id="chat-list-search" type="search" placeholder="Search conversations" aria-label="Search conversations" autocomplete="off" /><button id="chat-list-search-clear" class="chat-search-clear hidden" aria-label="Clear conversation search">×</button>
+      </div>
+      <div id="chat-filters" class="chat-filters" role="tablist" aria-label="Filter conversations">
+        <button class="chip active" role="tab" data-filter="all" aria-selected="true">All</button>
+        <button class="chip" role="tab" data-filter="dm" aria-selected="false">Chats</button>
+        <button class="chip" role="tab" data-filter="group" aria-selected="false">Groups</button>
+        <button class="chip" role="tab" data-filter="unread" aria-selected="false">Unread<span id="unread-chip-count" class="chip-count" hidden></span></button>
+        <button class="chip" role="tab" data-filter="stories" aria-selected="false">Stories</button>
+      </div>
+      <div id="stories-bar" class="stories-bar"></div>
+      <input id="story-photo-input" type="file" accept="image/*" class="hidden" />
+      <div class="sidebar-new">
+        <button id="new-chat-btn" class="button full">+ New chat</button>
+      </div>
+      <div id="announcement-banner" class="announcement-banner hidden" aria-live="polite"></div>
+      <div id="birthday-banner" class="birthday-banner hidden" aria-live="polite"></div>
+      <div id="anniversary-banner" class="anniversary-banner hidden" aria-live="polite"></div>
+      <div id="birthday-week" class="birthday-week hidden"></div>
+      <div id="install-banner" class="install-banner hidden" aria-live="polite"></div>
+      <div class="chat-list-heading"><span>Recent chats</span><span id="chat-list-count"></span></div>
+      <div id="chat-list" class="chat-list"></div>
+      <div id="chat-filter-empty" class="chat-filter-empty hidden"></div>
+    </div>
+
+    <div id="chat-panel" class="chat-panel">
+      <div id="empty-state" class="empty-state">
+        <div class="empty-icon">💬</div>
+        <div class="empty-title">Your conversations, all in one place</div>
+        <div class="empty-copy">Pick a recent chat, or start something new with your people.</div>
+        <div class="empty-actions"><button id="empty-new-chat-btn" class="button">Start a new chat</button></div>
+        <div class="empty-suggestions"><span>Quick start</span><div><button data-empty-action="Study group">Study</button><button data-empty-action="Project ideas">Brainstorm</button><button data-empty-action="Explain this">Explain</button></div></div>
+      </div>
+
+      <div id="chat-view" class="chat-view hidden">
+        <div class="chat-header">
+          <button id="back-btn" class="back-btn">‹</button>
+          <div id="avatar-chat" class="avatar" title="Group photo"></div>
+          <div class="chat-header-info">
+            <div id="chat-name" class="chat-name"></div>
+            <div id="chat-meta" class="chat-meta"></div>
+          </div>
+          <div class="chat-header-actions">
+            <button type="button" id="bot-memory-open" class="icon-btn bot-only-control hidden" aria-label="Bot memory settings" title="Bot memory settings">✧</button>
+            <button id="chat-settings-btn" class="icon-btn" title="Chat info"><svg viewBox="0 0 24 24" aria-hidden="true" class="dots-v"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="legacy-gear" style="display:none"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a1.7 1.7 0 0 0 .3 1.9l.1.1-2.1 2.1-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-3v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-2.1-2.1.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H5.3v-3h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 2.1-2.1.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h3v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 2.1 2.1-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2v3h-.2a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
+          </div>
+        </div>
+        <!-- hidden inputs still used by the settings panel actions below -->
+        <input id="group-photo-input" type="file" accept="image/*" class="hidden" />
+        <div id="search-bar" class="search-bar hidden">
+          <input id="search-input" class="input" placeholder="Search messages…" />
+          <button id="search-close-btn" class="icon-btn" title="Close search">✕</button>
+          <div class="search-filters">
+            <label class="search-filter-chip"><input type="checkbox" id="search-media-only" /> Media/files only</label>
+            <select id="search-sender" class="input search-filter-input" aria-label="Filter by sender"><option value="">Everyone</option></select>
+            <input id="search-date" type="date" class="input search-filter-input" aria-label="Filter by date" />
+          </div>
+        </div>
+        <div id="pinned-banner" class="pinned-banner hidden">
+          <span class="pinned-icon">📌</span>
+          <div id="pinned-banner-text" class="pinned-banner-text"></div>
+          <button id="pinned-banner-unpin" class="link-btn pinned-banner-unpin">Unpin</button>
+        </div>
+        <div id="deletion-banner" class="pinned-banner deletion-banner hidden">
+          <span class="pinned-icon">🗑</span>
+          <div id="deletion-banner-text" class="pinned-banner-text"></div>
+          <button id="deletion-banner-approve" class="link-btn deletion-banner-approve hidden">Delete</button>
+          <button id="deletion-banner-keep" class="link-btn deletion-banner-keep hidden">Keep</button>
+          <button id="deletion-banner-withdraw" class="link-btn deletion-banner-withdraw hidden">Withdraw</button>
+        </div>
+        <div id="messages" class="messages"></div>
+        <button id="jump-latest-btn" class="jump-latest-btn hidden" aria-label="Jump to latest messages">↓ <span>Latest</span></button>
+        <div id="reply-preview-bar" class="reply-preview-bar hidden">
+          <div class="reply-preview-info">
+            <div id="reply-preview-sender" class="reply-preview-sender"></div>
+            <div id="reply-preview-text" class="reply-preview-text"></div>
+          </div>
+          <button id="reply-preview-cancel" class="icon-btn" title="Cancel reply">✕</button>
+        </div>
+        <div id="mention-picker" class="mention-picker hidden"></div>
+        <div id="broadcast-readonly-note" class="broadcast-readonly-note hidden" role="note">📢 This is an announcement channel — only the owner and admins can post here. Members are hidden.</div>
+        <div class="composer">
+          <details class="composer-attachment-menu">
+            <summary class="icon-btn" aria-label="More attachments" title="More attachments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+            <div class="composer-attachment-options" aria-label="Message attachments">
+          <label for="image-input" class="icon-btn attach-btn" title="Send a photo" aria-label="Send a photo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m5.5 17 4.5-4 3 2.5 2.2-2 3.3 3.5"/></svg></label>
+          <input id="image-input" type="file" accept="image/*" class="hidden" />
+          <label for="file-input" class="icon-btn attach-btn" title="Send a file" aria-label="Send a file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20.3 11-8.2 8.2a5 5 0 0 1-7.1-7.1l8.2-8.2a3.4 3.4 0 0 1 4.8 4.8l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5"/></svg></label>
+          <input id="file-input" type="file" class="hidden" />
+          <button type="button" id="bot-attachment-open" class="icon-btn attach-btn bot-only-control hidden" aria-label="Ask the Bot about an image or PDF" title="Ask Bot about an image or PDF">▧</button>
+          <input id="bot-attachment-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="hidden" />
+          <button type="button" id="poll-btn" class="icon-btn attach-btn" title="Create a poll" aria-label="Create a poll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="12" width="3.4" height="8" rx="1"/><rect x="10.3" y="7" width="3.4" height="13" rx="1"/><rect x="16.6" y="4" width="3.4" height="16" rx="1"/></svg></button>
+          <button type="button" id="voice-btn" class="icon-btn attach-btn hidden" title="Record a voice message" aria-label="Record a voice message"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg></button>
+            </div>
+          </details>
+          <div id="voice-strip" class="voice-strip hidden">
+            <span id="voice-dot" class="voice-dot" aria-hidden="true"></span>
+            <span id="voice-time" class="voice-time">0:00</span>
+            <span id="voice-hint" class="voice-hint">Recording…</span>
+            <button type="button" id="voice-cancel" class="icon-btn" title="Cancel recording">✕</button>
+            <button type="button" id="voice-send" class="button small">Send</button>
+          </div>
+          <textarea id="draft-input" class="input" aria-label="Message" placeholder="Message" maxlength="4000" rows="1" enterkeyhint="send" autocomplete="off"></textarea>
+          <span id="draft-count" class="draft-count hidden">0 / 4000</span>
+          <button id="send-btn" class="send-btn" aria-label="Send message"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
+        </div>
+        <div id="send-status" class="send-status hidden" aria-live="polite"><span id="send-status-text"></span><button type="button" id="bot-stop-btn" class="button small hidden">Stop Bot</button></div>
+      </div>
+    </div>
+
+    <button id="fab-new-chat" class="fab" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.1-.9L19 8.2a2.2 2.2 0 0 0-3.1-3.1L5 16l-1 4Z"/><path d="m13.8 5.3 4.9 4.9"/></svg></button>
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Main">
+      <button class="bottom-nav-btn active" data-nav="chats" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.4 3.3c-.5.4-1.1 0-1.1-.6V17A2.5 2.5 0 0 1 4 14.5z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg><span>Chats</span></button>
+      <button class="bottom-nav-btn" data-nav="people"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.5-5.2 5.5-5.2s5.5 2.2 5.5 5.2"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 13.6c2.9 0 5 2 5 4.6"/></svg><span>People</span><span id="bottom-nav-people-badge" class="bottom-nav-badge hidden"></span></button>
+      <button class="bottom-nav-btn" data-nav="groups"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3"/><circle cx="5.5" cy="10" r="2.3"/><circle cx="18.5" cy="10" r="2.3"/><path d="M7 19c0-2.8 2.2-5 5-5s5 2.2 5 5"/><path d="M2.5 17.5c0-2 1.4-3.6 3.3-3.9M21.5 17.5c0-2-1.4-3.6-3.3-3.9"/></svg><span>Groups</span></button>
+      <button class="bottom-nav-btn" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a1.7 1.7 0 0 0 .3 1.9l.1.1-2.1 2.1-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-3v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-2.1-2.1.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H5.3v-3h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 2.1-2.1.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h3v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 2.1 2.1-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2v3h-.2a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>Settings</span></button>
+    </nav>
+  </div>
+
+  <!-- SIDEBAR MENU (consolidated: edit profile, friends, admin tools, theme, notifications, sign out) -->
+  <div id="modal-sidebar-menu-backdrop" class="modal-backdrop hidden">
+    <div class="modal chat-settings-modal">
+      <div class="modal-header">
+        <div class="modal-title">Settings</div>
+        <button id="sidebar-menu-close-btn" class="icon-btn" aria-label="Close settings">✕</button>
+      </div>
+      <button id="menu-profile-card" class="menu-profile-card" title="Edit profile">
+        <div id="menu-profile-avatar" class="avatar xlarge"></div>
+        <div id="menu-profile-name" class="menu-profile-name"></div>
+        <div id="menu-profile-handle" class="menu-profile-handle"></div>
+        <div class="menu-profile-status"><span class="presence-dot online"></span>Online</div>
+      </button>
+      <div class="chat-settings-list">
+        <div class="settings-section-label">Account</div>
+        <button id="edit-profile-btn" class="chat-settings-row" title="Edit profile">
+          <span class="chat-settings-row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.1-.9L19 8.2a2.2 2.2 0 0 0-3.1-3.1L5 16l-1 4Z"/><path d="m13.8 5.3 4.9 4.9"/></svg></span>
+          <span class="chat-settings-row-label">Edit profile</span>
+          <span class="chat-settings-row-arrow">›</span>
+        </button>
+        <button id="manage-users-btn" class="chat-settings-row hidden" data-cap-show="global.admins" title="Manage users">
+          <span class="chat-settings-row-icon">🛡️</span>
+          <span class="chat-settings-row-label">Manage users</span>
+          <span class="chat-settings-row-arrow">›</span>
+        </button>
+        <button id="friends-btn" class="chat-settings-row" title="Friends">
+          <span class="chat-settings-row-icon">👥</span><span class="chat-settings-row-label">Friends</span><span id="friends-badge" class="badge-dot hidden"></span><span class="chat-settings-row-arrow">›</span>
+        </button>
+        <button id="owner-dashboard-btn" class="chat-settings-row hidden" data-cap-show="global.dashboard" title="Owner Dashboard">
+          <span class="chat-settings-row-icon">📊</span><span class="chat-settings-row-label">Owner Dashboard</span><span class="chat-settings-row-arrow">›</span>
+        </button>
+        <button id="admin-dashboard-btn" class="chat-settings-row hidden" data-cap-show="moderation.dashboard" title="Admin dashboard — reports, help requests, members">
+          <span class="chat-settings-row-icon">🛡️</span><span class="chat-settings-row-label">Admin dashboard</span><span id="admin-dashboard-badge" class="badge-dot hidden"></span><span class="chat-settings-row-arrow">›</span>
+        </button>
+        <button id="reports-btn" class="chat-settings-row hidden" data-cap-show="moderation.reports" title="Reports">
+          <span class="chat-settings-row-icon">⚑</span><span class="chat-settings-row-label">Reports</span><span id="reports-badge" class="badge-dot hidden"></span><span class="chat-settings-row-arrow">›</span>
+        </button>
+        <button id="bot-requests-btn" class="chat-settings-row hidden" data-cap-show="moderation.helpRequests" title="Admin help requests & bot conversations">
+          <span class="chat-settings-row-icon">🤖</span>
+          <span class="chat-settings-row-label">Admin & bot requests</span>
+          <span class="chat-settings-row-arrow">›</span>
+        </button>
+        <div class="settings-section-label">Preferences</div>
+        <button id="theme-toggle-btn" class="chat-settings-row" title="Toggle dark/light mode">
+          <span id="theme-toggle-icon" class="chat-settings-row-icon">🌙</span>
+          <span class="chat-settings-row-label">Dark / light mode</span>
+        </button>
+        <button id="birthday-toggle-btn" class="chat-settings-row" title="Birthday theme" aria-pressed="false">
+          <span id="birthday-toggle-icon" class="chat-settings-row-icon">🎂</span>
+          <span class="chat-settings-row-label">Birthday theme</span>
+          <span id="birthday-toggle-status" class="chat-settings-row-sub">Off</span>
+        </button>
+        <button id="festive-skin-toggle-btn" class="chat-settings-row" title="Festive skin">
+          <span class="chat-settings-row-icon">🎉</span>
+          <span class="chat-settings-row-label">Festive skin</span>
+          <span id="festive-skin-toggle-status" class="chat-settings-row-sub">Off</span>
+        </button>
+        <button id="accent-color-btn" class="chat-settings-row" title="Accent colour">
+          <span class="chat-settings-row-icon">🎨</span>
+          <span class="chat-settings-row-label">Accent colour</span>
+          <span id="accent-color-status" class="chat-settings-row-sub">Default</span>
+        </button>
+        <button id="style-toggle-btn" class="chat-settings-row" title="Style">
+          <span class="chat-settings-row-icon" aria-hidden="true">🎭</span>
+          <span class="chat-settings-row-label">Style</span>
+          <span id="style-toggle-status" class="chat-settings-row-sub">Native</span>
+        </button>
+        <button id="install-app-btn" class="chat-settings-row" title="Install app">
+          <span class="chat-settings-row-icon">📲</span>
+          <span class="chat-settings-row-label">Install app</span>
+          <span id="install-app-status" class="chat-settings-row-sub">Not installed</span>
+        </button>
+        <button id="notify-toggle-btn" class="chat-settings-row" title="Enable notifications">
+          <span id="notify-toggle-icon" class="chat-settings-row-icon">🔕</span>
+          <span class="chat-settings-row-label">Notifications</span>
+          <span id="notify-toggle-status" class="chat-settings-row-sub"></span>
+        </button>
+      </div>
+      <div class="chat-settings-list settings-danger-zone">
+        <div class="settings-section-label">Account actions</div>
+        <button id="logout-btn" class="chat-settings-row danger" title="Sign out">
+          <span class="chat-settings-row-icon">⎋</span>
+          <span class="chat-settings-row-label">Sign out</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT SETTINGS PANEL (consolidated: wallpaper, disappearing msgs, search, members, add, leave) -->
+  <div id="modal-chat-settings-backdrop" class="modal-backdrop hidden">
+    <div class="modal chat-settings-modal">
+      <div class="modal-header">
+        <div class="modal-title">Chat info</div>
+        <button id="chat-settings-close-btn" class="icon-btn">✕</button>
+      </div>
+
+      <div class="chat-settings-summary">
+        <div id="chat-settings-avatar" class="avatar xlarge"></div>
+        <div id="chat-settings-name" class="chat-settings-name"></div>
+        <div id="chat-settings-meta" class="chat-settings-meta"></div>
+      </div>
+
+      <div class="chat-settings-list">
+        <div class="settings-section-label">Appearance</div>
+        <button id="wallpaper-btn" class="chat-settings-row" title="Chat wallpaper">
+          <span class="chat-settings-row-icon">🎨</span>
+          <span class="chat-settings-row-label">Chat wallpaper</span>
+          <span class="chat-settings-row-arrow">›</span>
+        </button>
+        <div class="settings-section-label">Privacy</div>
+        <button id="disappearing-btn" class="chat-settings-row" title="Disappearing messages">
+          <span class="chat-settings-row-icon">⏱</span>
+          <span class="chat-settings-row-label">Disappearing messages</span>
+          <span id="disappearing-status" class="chat-settings-row-sub">Off</span>
+          <span class="chat-settings-row-arrow">›</span>
+        </button>
+        <button id="mute-chat-btn" class="chat-settings-row" title="Mute this chat">
+          <span class="chat-settings-row-icon">🔕</span><span class="chat-settings-row-label">Mute notifications</span><span id="mute-chat-status" class="chat-settings-row-sub">Off</span>
+        </button>
+        <button id="sound-toggle-btn" class="chat-settings-row" title="Sounds &amp; vibration across the app">
+          <span class="chat-settings-row-icon">🔔</span><span class="chat-settings-row-label">Sounds &amp; vibration</span><span id="sound-toggle-status" class="chat-settings-row-sub">On</span>
+        </button>
+        <div class="settings-section-label">Chat</div>
+        <button id="search-btn" class="chat-settings-row" title="Search messages">
+          <span class="chat-settings-row-icon">🔍</span>
+          <span class="chat-settings-row-label">Search messages</span>
+          <span class="chat-settings-row-arrow">›</span>
+        </button>
+        <button id="members-btn" class="chat-settings-row" title="View members">
+          <span class="chat-settings-row-icon">👥</span>
+          <span id="chat-settings-members-label" class="chat-settings-row-label">Members</span>
+          <span class="chat-settings-row-arrow">›</span>
+        </button>
+        <button id="copy-invite-link-btn" class="chat-settings-row" title="Copy invite link">
+          <span class="chat-settings-row-icon">🔗</span><span class="chat-settings-row-label">Copy invite link</span><span class="chat-settings-row-arrow">›</span>
+        </button>
+        <button id="show-invite-qr-btn" class="chat-settings-row" title="Show invite QR code">
+          <span class="chat-settings-row-icon">🔳</span><span class="chat-settings-row-label">Show invite QR code</span><span class="chat-settings-row-arrow">›</span>
+        </button>
+        <div class="settings-section-label" id="chat-settings-group-label">Group</div>
+        <button id="group-edit-btn" class="chat-settings-row" title="Edit group details">
+          <span class="chat-settings-row-icon">✏️</span><span class="chat-settings-row-label">Edit group details</span><span class="chat-settings-row-arrow">›</span>
+        </button>
+        <button id="add-member-btn" class="chat-settings-row" title="Add someone to this chat">
+          <span class="chat-settings-row-icon">➕</span>
+          <span class="chat-settings-row-label">Add member</span>
+          <span class="chat-settings-row-arrow">›</span>
+        </button>
+      </div>
+
+      <div class="chat-settings-list settings-danger-zone">
+        <div class="settings-section-label">Danger zone</div>
+        <button id="leave-chat-btn" class="chat-settings-row danger" title="Leave this chat">
+          <span class="chat-settings-row-icon">🚪</span>
+          <span class="chat-settings-row-label">Leave chat</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEMBERS MODAL -->
+  <div id="modal-members-backdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-title">Members</div>
+      <div id="members-list" class="members-list"></div>
+      <div class="modal-gap"></div>
+      <button id="members-close-btn" class="button full ghost">Close</button>
+    </div>
+  </div>
+
+  <!-- NEW CHAT MODAL -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-tabs">
+        <button id="tab-create" class="tab-btn active">Create</button>
+        <button id="tab-join" class="tab-btn">Join with code</button>
+        <button id="tab-dm" class="tab-btn">Message someone</button>
+        <button id="tab-friends" class="tab-btn">Friends</button>
+      </div>
+      <div id="pane-create">
+        <input id="create-name-input" class="input" placeholder="Chat name (e.g. Study group)" maxlength="40" />
+        <input id="create-description-input" class="input" placeholder="Group description (optional)" maxlength="140" />
+        <div id="create-error" class="error"></div>
+        <button id="create-btn" class="button full">Create chat</button>
+      </div>
+      <div id="pane-join" class="hidden">
+        <input id="join-code-input" class="input upper code-mono" placeholder="Invite code" maxlength="8" />
+        <div id="join-error" class="error"></div>
+        <button id="join-btn" class="button full">Join chat</button>
+      </div>
+      <div id="pane-dm" class="hidden">
+        <input id="dm-username-input" class="input" placeholder="Their username" maxlength="24" />
+        <div id="dm-error" class="error"></div>
+        <button id="dm-btn" class="button full">Start chat</button>
+      </div>
+      <div class="modal-gap"></div>
+      <button id="modal-cancel" class="button full ghost">Cancel</button>
+    </div>
+  </div>
+
+  <!-- FORWARD MESSAGE MODAL -->
+  <div id="modal-forward-backdrop" class="modal-backdrop hidden">
+    <div class="modal forward-modal">
+      <div class="modal-header"><div class="modal-title">Forward message</div><button id="forward-close-btn" class="icon-btn" aria-label="Close">✕</button></div>
+      <div class="forward-copy">Choose a conversation to receive this message.</div>
+      <div id="forward-chat-list" class="forward-chat-list"></div>
+      <div class="modal-gap"></div><button id="forward-send-btn" class="button full" disabled>Forward</button>
+    </div>
+  </div>
+
+  <!-- CREATE POLL MODAL -->
+  <div id="modal-poll-backdrop" class="modal-backdrop hidden">
+    <div class="modal poll-create-modal">
+      <div class="modal-header"><div class="modal-title">Create a poll</div><button id="poll-close-btn" class="icon-btn" aria-label="Close">✕</button></div>
+      <input id="poll-question-input" class="input" placeholder="Ask a question" maxlength="200" />
+      <div id="poll-options-list" class="poll-options-list">
+        <div class="poll-option-row"><input class="input poll-option-input" placeholder="Option 1" maxlength="100" /><button type="button" class="icon-btn poll-option-remove hidden" aria-label="Remove option">✕</button></div>
+        <div class="poll-option-row"><input class="input poll-option-input" placeholder="Option 2" maxlength="100" /><button type="button" class="icon-btn poll-option-remove hidden" aria-label="Remove option">✕</button></div>
+      </div>
+      <button id="poll-add-option-btn" type="button" class="button ghost small">+ Add option</button>
+      <label class="poll-multi-label"><input id="poll-multi-checkbox" type="checkbox" /> Allow choosing multiple answers</label>
+      <div id="poll-error" class="form-error hidden"></div>
+      <div class="modal-gap"></div><button id="poll-create-btn" class="button full">Create poll</button>
+    </div>
+  </div>
+
+  <div id="modal-festive-skin-backdrop" class="modal-backdrop hidden">
+    <div class="modal festive-skin-modal">
+      <div class="modal-header"><div class="modal-title">Festive skin</div><button id="festive-skin-close-btn" class="icon-btn" aria-label="Close">✕</button></div>
+      <div id="festive-skin-list" class="skin-pick-list">
+        <button type="button" class="skin-pick-btn" data-skin-pick="none" role="radio" aria-checked="true"><span class="skin-pick-emoji">🚫</span><span>None</span></button>
+        <button type="button" class="skin-pick-btn" data-skin-pick="eid" role="radio" aria-checked="false"><span class="skin-pick-emoji">🌙</span><span>Eid</span></button>
+        <button type="button" class="skin-pick-btn" data-skin-pick="eid-adha" role="radio" aria-checked="false"><span class="skin-pick-emoji">🐐</span><span>Eid-ul-Adha</span></button>
+        <button type="button" class="skin-pick-btn" data-skin-pick="pohela-falgun" role="radio" aria-checked="false"><span class="skin-pick-emoji">🌼</span><span>Pohela Falgun</span></button>
+        <button type="button" class="skin-pick-btn" data-skin-pick="language-day" role="radio" aria-checked="false"><span class="skin-pick-emoji">🕊️</span><span>Language Day</span></button>
+        <button type="button" class="skin-pick-btn" data-skin-pick="independence-day" role="radio" aria-checked="false"><span class="skin-pick-emoji">🇧🇩</span><span>Independence Day</span></button>
+        <button type="button" class="skin-pick-btn" data-skin-pick="pohela-boishakh" role="radio" aria-checked="false"><span class="skin-pick-emoji">🪅</span><span>Pohela Boishakh</span></button>
+        <button type="button" class="skin-pick-btn" data-skin-pick="victory-day" role="radio" aria-checked="false"><span class="skin-pick-emoji">🎖️</span><span>Victory Day</span></button>
+        <button type="button" class="skin-pick-btn" data-skin-pick="winter" role="radio" aria-checked="false"><span class="skin-pick-emoji">❄️</span><span>Winter</span></button>
+        <button type="button" class="skin-pick-btn" data-skin-pick="neon" role="radio" aria-checked="false"><span class="skin-pick-emoji">⚡</span><span>Neon</span></button>
+        <button type="button" class="skin-pick-btn" data-skin-pick="glass" role="radio" aria-checked="false"><span class="skin-pick-emoji">🫧</span><span>Glass</span></button>
+        <button type="button" class="skin-pick-btn" data-skin-pick="midnight" role="radio" aria-checked="false"><span class="skin-pick-emoji">🌌</span><span>Midnight</span></button>
+        <!-- 💗 Love is NOT a member choice: it is the owner's switch (or the surprise they send). Hidden unless the viewer holds global.themes, i.e. an owner. -->
+        <button type="button" id="skin-pick-love" class="skin-pick-btn hidden" data-cap-show="global.themes" data-skin-pick="love" role="radio" aria-checked="false"><span class="skin-pick-emoji">💗</span><span>Love</span></button>
+      </div>
+      <div class="bday-admin-hint">Six festivals to choose from — 🌙 Eid, 🌼 Pohela Falgun, 🕊️ Language Day (21 February), 🪅 Pohela Boishakh, 🎖️ Victory Day and ❄️ Winter. If the owner has switched one on for everyone, it'll say so here — and whether you're allowed to pick something else.</div>
+    </div>
+  </div>
+
+  <div id="modal-accent-backdrop" class="modal-backdrop hidden">
+    <div class="modal accent-modal">
+      <div class="modal-header"><div class="modal-title">Accent colour</div><button id="accent-close-btn" class="icon-btn" aria-label="Close">✕</button></div>
+      <div id="accent-swatch-list" class="accent-swatch-list" role="radiogroup" aria-label="Accent colour">
+        <button type="button" class="accent-swatch default-swatch" role="radio" aria-checked="true" aria-label="Default"><span class="accent-swatch-check">✓</span></button>
+      </div>
+      <label class="accent-custom-row">Custom <input type="color" id="accent-custom-input" value="#2fa98c" /></label>
+      <div class="bday-admin-hint">Your accent colour is personal — it's remembered on this device only and nobody else sees it. A Birthday or festive skin (if switched on) uses its own colours instead.</div>
+    </div>
+  </div>
+
+  <!-- STYLE PICKER (Professional / Native) -->
+  <div id="modal-style-backdrop" class="modal-backdrop hidden">
+    <div class="modal style-modal">
+      <div class="modal-header"><div class="modal-title">Style</div><button id="style-close-btn" class="icon-btn" aria-label="Close">✕</button></div>
+      <div id="style-pick-list" class="skin-pick-list" role="radiogroup" aria-label="Style">
+        <button type="button" class="skin-pick-btn style-pick-btn" data-style-pick="native" role="radio" aria-checked="true"><span class="skin-pick-emoji" aria-hidden="true">💬</span><span>Native</span></button>
+        <button type="button" class="skin-pick-btn style-pick-btn" data-style-pick="professional" role="radio" aria-checked="false"><span class="skin-pick-emoji" aria-hidden="true">👔</span><span>Professional</span></button>
+      </div>
+      <div class="bday-admin-hint">Style is remembered on this device. <b>Native</b> is the friendly green look; <b>Professional</b> is a clean corporate blue. Switch any time.</div>
+    </div>
+  </div>
+
+  <!-- FIRST-RUN STYLE WELCOME (shown once to a new visitor) -->
+  <div id="modal-first-run-style" class="modal-backdrop hidden">
+    <div class="modal first-run-style-modal">
+      <div class="first-run-hero">
+        <span class="first-run-logo" aria-hidden="true">B</span>
+        <h2>Welcome to BetaChat</h2>
+        <p>Pick a look you like — you can change it any time in Settings.</p>
+      </div>
+      <div class="first-run-choices" role="radiogroup" aria-label="Choose a style">
+        <button type="button" class="first-run-choice" data-first-run-style="professional" role="radio" aria-checked="false">
+          <span class="first-run-swatch swatch-pro" aria-hidden="true"></span>
+          <span class="first-run-choice-name">Professional</span>
+          <span class="first-run-choice-desc">Clean &amp; corporate</span>
+        </button>
+        <button type="button" class="first-run-choice" data-first-run-style="native" role="radio" aria-checked="false">
+          <span class="first-run-swatch swatch-native" aria-hidden="true"></span>
+          <span class="first-run-choice-name">Native</span>
+          <span class="first-run-choice-desc">Friendly &amp; green</span>
+        </button>
+      </div>
+      <button type="button" id="first-run-skip" class="button full ghost">Skip for now</button>
+    </div>
+  </div>
+
+  <!-- EDIT GROUP MODAL -->
+  <div id="modal-groupedit-backdrop" class="modal-backdrop hidden"><div class="modal">
+    <div class="modal-header"><div class="modal-title">Edit group details</div><button id="groupedit-close-btn" class="icon-btn" aria-label="Close">✕</button></div>
+    <input id="groupedit-name-input" class="input" maxlength="40" placeholder="Group name" />
+    <textarea id="groupedit-description-input" class="input textarea" maxlength="140" rows="3" placeholder="Group description (optional)"></textarea>
+    <div id="groupedit-error" class="error"></div><button id="groupedit-save-btn" class="button full">Save changes</button>
+    <div class="group-delete-block"><button id="groupedit-delete-btn" class="button full danger-button">🗑 Delete group</button><div class="bday-admin-hint">Group admins and the owner can permanently delete this group and its whole message history for every member.</div></div>
+  </div></div>
+
+  <!-- CONFIRMATION MODAL -->
+  <div id="modal-confirm-backdrop" class="modal-backdrop hidden"><div class="modal confirm-modal">
+    <div id="confirm-title" class="modal-title">Are you sure?</div><div id="confirm-text" class="confirm-text"></div>
+    <div class="confirm-actions"><button id="confirm-cancel-btn" class="button ghost">Cancel</button><button id="confirm-ok-btn" class="button danger-button">Confirm</button></div>
+  </div></div>
+
+  <!-- REPORT USER MODAL -->
+  <div id="modal-report-backdrop" class="modal-backdrop hidden"><div class="modal">
+    <div class="modal-header"><div class="modal-title">Report user</div><button id="report-close-btn" class="icon-btn" aria-label="Close">✕</button></div>
+    <div id="report-user-label" class="report-user-label"></div><textarea id="report-reason-input" class="input textarea" maxlength="300" rows="4" placeholder="Tell us what happened…"></textarea><div id="report-error" class="error"></div><button id="report-send-btn" class="button full">Send report</button>
+  </div></div>
+
+  <!-- EDIT PROFILE MODAL -->
+  <div id="modal-profile-backdrop" class="modal-backdrop hidden">
+    <div class="modal profile-edit-modal">
+      <button id="profile-close-top-btn" class="profile-close-top icon-btn" aria-label="Close profile editor">✕</button>
+      <div class="modal-title">Edit profile</div>
+      <div class="profile-avatar-row">
+        <div id="profile-avatar-preview" class="avatar xlarge"></div>
+        <div class="profile-avatar-actions">
+          <label for="profile-photo-input" class="button ghost small">Change photo</label>
+          <input id="profile-photo-input" type="file" accept="image/*" class="hidden" />
+          <button id="profile-remove-photo-btn" class="link-btn">Remove photo</button>
+        </div>
+      </div>
+      <div class="profile-field-label">Display name</div>
+      <input id="profile-name-input" class="input" placeholder="Display name" maxlength="40" />
+      <div class="profile-username-lock"><span>Username</span><strong id="profile-username-locked">@username</strong><small>Used for sign in and can’t be changed.</small></div>
+      <div class="modal-gap-sm"></div>
+      <input id="profile-status-input" class="input" placeholder="Status (optional) — e.g. busy, at the gym" maxlength="60" />
+      <div class="modal-gap-sm"></div>
+      <textarea id="profile-bio-input" class="input textarea" placeholder="Bio (optional) — a short line about you" maxlength="150" rows="3"></textarea>
+      <div class="modal-gap-sm"></div>
+      <div class="profile-field-label">Birthday (optional)</div>
+      <div class="birthday-field">
+        <select id="profile-birthday-month" class="input" aria-label="Birthday month"><option value="">Month</option></select>
+        <select id="profile-birthday-day" class="input" aria-label="Birthday day"><option value="">Day</option></select>
+        <button type="button" id="profile-birthday-clear" class="link-btn">Clear</button>
+      </div>
+      <div class="profile-hint birthday-hint">On your birthday the 🎂 theme switches on for you, BetaChat Bot sends you a wish and your friends get a little nudge. We never ask for the year.</div>
+      <div id="profile-error" class="error"></div>
+      <div class="profile-hint">Your username for signing in doesn't change — this is just the name and photo others see.</div>
+      <div class="app-lock-row privacy-row">
+        <div><div class="app-lock-title">Last seen privacy</div><div class="app-lock-subtitle">Only friends and owners can see when you were last active</div></div>
+        <label class="switch"><input type="checkbox" id="last-seen-privacy-toggle" /><span class="switch-slider"></span></label>
+      </div>
+      <div id="app-lock-row" class="app-lock-row hidden">
+        <div>
+          <div class="app-lock-title">App lock</div>
+          <div class="app-lock-subtitle">Require fingerprint/face unlock to open BetaChat</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="app-lock-toggle" />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+      <button id="share-profile-btn" class="chat-settings-row" title="Share your profile">
+        <span class="chat-settings-row-icon">🔗</span><span class="chat-settings-row-label">Share my profile</span><span class="chat-settings-row-arrow">›</span>
+      </button>
+      <div class="modal-gap"></div>
+      <button id="profile-save-btn" class="button full">Save</button>
+      <button id="profile-cancel-btn" class="button full ghost">Cancel</button>
+    </div>
+  </div>
+
+  <div id="modal-qr-backdrop" class="modal-backdrop hidden">
+    <div class="modal qr-modal">
+      <button id="qr-close-btn" class="profile-close-top icon-btn" aria-label="Close">✕</button>
+      <div class="modal-title" id="qr-modal-title">Invite link</div>
+      <div id="qr-code-box" class="qr-code-box"></div>
+      <div id="qr-link-text" class="qr-link-text"></div>
+      <button id="qr-copy-btn" class="button full">Copy link</button>
+    </div>
+  </div>
+
+  <div id="modal-install-backdrop" class="modal-backdrop hidden">
+    <div class="modal install-modal">
+      <button id="install-modal-close-btn" class="profile-close-top icon-btn" aria-label="Close">✕</button>
+      <div class="modal-title" id="install-modal-title">Install BetaChat</div>
+      <div id="install-modal-body" class="install-modal-body"></div>
+      <button id="install-modal-ok-btn" class="button full">Got it</button>
+    </div>
+  </div>
+
+  <!-- DISAPPEARING MESSAGES MODAL -->
+  <div id="modal-disappearing-backdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-title">Disappearing messages</div>
+      <div class="wallpaper-hint">New messages sent after you turn this on will automatically delete for everyone after the chosen time. This doesn't affect older messages.</div>
+      <div id="disappearing-options" class="disappearing-options">
+        <button class="disappearing-option" data-seconds="0">Off</button>
+        <button class="disappearing-option" data-seconds="3600">1 hour</button>
+        <button class="disappearing-option" data-seconds="86400">24 hours</button>
+        <button class="disappearing-option" data-seconds="604800">7 days</button>
+      </div>
+      <div class="modal-gap"></div>
+      <button id="disappearing-close-btn" class="button full ghost">Close</button>
+    </div>
+  </div>
+
+  <!-- WALLPAPER MODAL -->
+  <div id="modal-wallpaper-backdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-title">Chat wallpaper</div>
+      <div class="wallpaper-hint">Pick a theme, or upload your own photo. This only changes how this chat looks on your device.</div>
+      <div id="wallpaper-preview" class="wallpaper-preview"><span class="preview-bubble theirs">Hello 👋</span><span class="preview-bubble mine">Looks great!</span></div>
+      <div id="wallpaper-grid" class="wallpaper-grid"></div>
+      <div class="modal-gap-sm"></div>
+      <label for="wallpaper-upload-input" class="button ghost full">Upload your own image</label>
+      <input id="wallpaper-upload-input" type="file" accept="image/*" class="hidden" />
+      <div class="modal-gap-sm"></div>
+      <button id="wallpaper-reset-btn" class="button ghost full">Reset to default</button>
+      <button id="wallpaper-close-btn" class="button full">Done</button>
+    </div>
+  </div>
+
+  <!-- FRIENDS MODAL -->
+  <div id="modal-friends-backdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-title">Friends</div>
+      <div class="friend-add-row">
+        <input id="friend-add-input" class="input" placeholder="Add by username" />
+        <button id="friend-add-btn" class="button">Send</button>
+      </div>
+      <div id="friend-add-error" class="error"></div>
+      <div class="modal-tabs">
+        <button id="friends-tab-requests" class="tab-btn active">Requests</button>
+        <button id="friends-tab-list" class="tab-btn">Friends</button>
+      </div>
+      <div id="friends-pane-requests" class="friends-pane">
+        <div class="friends-subtitle">Incoming</div>
+        <div id="friend-requests-list" class="members-list friends-scroll"></div>
+        <div class="friends-subtitle">Sent</div>
+        <div id="friend-sent-list" class="members-list friends-scroll"></div>
+      </div>
+      <div id="friends-pane-list" class="friends-pane hidden">
+        <div id="friends-list" class="members-list friends-scroll"></div>
+      </div>
+      <div class="modal-gap"></div>
+      <button id="friends-close-btn" class="button full ghost">Close</button>
+    </div>
+  </div>
+
+  <!-- ADD STORY: choose type -->
+  <div id="modal-addstory-backdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-title">Add to your story</div>
+      <button id="story-add-photo-btn" class="button full">🖼 Photo</button>
+      <div class="modal-gap-sm"></div>
+      <button id="story-add-text-btn" class="button full ghost">Aa Text</button>
+      <div class="modal-gap"></div>
+      <button id="story-add-cancel-btn" class="button full ghost">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ADD STORY: text composer -->
+  <div id="modal-textstory-backdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-title">Text story</div>
+      <div id="textstory-preview" class="textstory-preview" data-bg="0">
+        <textarea id="textstory-input" class="textstory-input" maxlength="180" placeholder="Say something…"></textarea>
+      </div>
+      <div id="textstory-colors" class="textstory-colors"></div>
+      <div id="textstory-error" class="error"></div>
+      <div class="modal-gap"></div>
+      <button id="textstory-post-btn" class="button full">Share to story</button>
+      <button id="textstory-cancel-btn" class="button full ghost">Cancel</button>
+    </div>
+  </div>
+
+  <!-- STORY VIEWER (fullscreen) -->
+  <div id="story-viewer" class="story-viewer hidden">
+    <div id="story-progress-bars" class="story-progress-bars"></div>
+    <div class="story-viewer-header">
+      <div id="story-viewer-avatar" class="avatar small"></div>
+      <div class="story-viewer-headtext">
+        <div id="story-viewer-name" class="story-viewer-name"></div>
+        <div id="story-viewer-time" class="story-viewer-time"></div>
+      </div>
+      <button id="story-viewer-close" class="icon-btn small-icon-btn">✕</button>
+    </div>
+    <div id="story-viewer-content" class="story-viewer-content"></div>
+    <div class="story-viewer-nav">
+      <div id="story-nav-prev" class="story-nav-zone"></div>
+      <div id="story-nav-next" class="story-nav-zone"></div>
+    </div>
+    <div id="story-viewer-footer" class="story-viewer-footer hidden">
+      <button id="story-delete-btn" class="link-btn">Delete this story</button>
+      <button id="story-reply-btn" class="story-reply-btn hidden">Reply</button>
+      <div id="story-reaction-bar" class="story-reaction-bar"></div>
+      <div id="story-viewers-count" class="story-viewers-count"></div>
+    </div>
+  </div>
+
+  <!-- PROFILE VIEW (someone's profile page) -->
+  <div id="modal-profileview-backdrop" class="modal-backdrop hidden">
+    <div class="modal profile-view-modal">
+      <div class="profile-view-header">
+        <div id="profileview-avatar" class="avatar xlarge"></div>
+        <div id="profileview-name" class="profile-view-name"></div>
+        <div id="profileview-username" class="profile-view-username"></div>
+        <div id="profileview-status" class="profile-view-status"></div>
+        <div id="profileview-bio" class="profile-view-bio"></div>
+        <div class="profile-view-stats">
+          <div class="profile-view-stat">
+            <div id="profileview-friends-count" class="profile-view-stat-num">0</div>
+            <div class="profile-view-stat-label">Friends</div>
+          </div>
+        </div>
+        <div id="profileview-actions" class="profile-view-actions"></div>
+      </div>
+      <div id="profileview-grid-title" class="profile-view-grid-title hidden">Story photos</div>
+      <div id="profileview-grid" class="profile-view-grid"></div>
+      <div class="modal-gap"></div>
+      <button id="profileview-close-btn" class="button full ghost">Close</button>
+    </div>
+  </div>
+
+  <!-- REPORTS (admins and owners) -->
+  <div id="modal-reports-backdrop" class="modal-backdrop hidden" data-cap="moderation.reports"><div class="modal reports-modal">
+    <div class="modal-header"><div class="modal-title">Reports</div><button id="reports-close-btn" class="icon-btn" aria-label="Close">✕</button></div>
+    <div id="reports-list" class="reports-list"></div>
+  </div></div>
+
+  <!-- MANAGE USERS (owner only) -->
+  <div id="modal-manageusers-backdrop" class="modal-backdrop hidden" data-cap="global.admins">
+    <button id="manageusers-close-float-btn" class="manageusers-close-float" aria-label="Close owner dashboard">✕</button>
+    <div class="modal manage-users-modal">
+      <div class="manage-users-titlebar"><h3>Manage users</h3><button id="manageusers-close-top-btn" class="icon-btn" aria-label="Close manage users">✕</button></div>
+      <input id="manageusers-search" class="input" placeholder="Search username…" />
+      <div id="manageusers-list" class="manageusers-list"></div>
+      <div class="modal-gap"></div>
+      <button id="manageusers-close-btn" class="button full ghost">Close</button>
+    </div>
+  </div>
+
+  <!-- v91: OWNER-ONLY USER DELETION WIZARD (server re-verifies owner on every action) -->
+  <div id="modal-delete-user-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-user-title">
+    <div class="modal manage-users-modal delete-user-modal" role="document">
+      <div class="modal-header">
+        <h2 id="delete-user-title">Delete user</h2>
+        <button id="delete-user-close" class="profile-close-top icon-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div id="delete-user-step1">
+        <div id="delete-user-banner" class="du-banner danger"></div>
+        <ul id="delete-user-target" class="du-target"></ul>
+        <div class="input-error" id="delete-user-identity-error"></div>
+        <hr class="modal-divider" />
+        <div class="du-reason">
+          <label class="du-reason-label" for="delete-user-reason">Reason for this action: (saved in the owner audit log)</label>
+          <select id="delete-user-reason" class="input">
+            <option value="" selected>Choose a reason…</option>
+            <option value="spam">Spam</option>
+            <option value="abuse">Abuse</option>
+            <option value="user_requested">User requested deletion</option>
+            <option value="security">Security issue</option>
+            <option value="duplicate">Duplicate account</option>
+            <option value="test">Test account</option>
+            <option value="other">Other (please specify)</option>
+          </select>
+          <input id="delete-user-reason-other" class="input hidden" maxlength="140" placeholder="Add a short explanation (required)" />
+        </div>
+        <div class="input-error" id="delete-user-step1-error"></div>
+        <div class="du-actions">
+          <button id="delete-user-step1-cancel" class="button ghost">Cancel</button>
+          <span class="spacer"></span>
+          <button id="delete-user-step1-continue" class="button" disabled>Continue</button>
+        </div>
+      </div>
+
+      <div id="delete-user-step2" class="hidden">
+        <div id="delete-user-step2-box" class="du-banner danger"></div>
+        <input id="delete-user-confirm-input" class="input du-confirm-input" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        <div class="du-hint" id="delete-user-confirm-hint"></div>
+        <div class="du-actions">
+          <button id="delete-user-step2-cancel" class="button ghost">Cancel</button>
+          <span class="spacer"></span>
+          <button id="delete-user-step2-final" class="button danger-solid" disabled>DELETE</button>
+        </div>
+      </div>
+
+      <div id="delete-user-step3" class="hidden">
+        <div id="delete-user-summary" class="du-summary"></div>
+        <div class="input-error" id="delete-user-step3-error"></div>
+        <div class="du-actions">
+          <button id="delete-user-step3-cancel" class="button ghost">CANCEL</button>
+          <span class="spacer"></span>
+          <button id="delete-user-step3-go" class="button danger-solid">DELETE PERMANENTLY</button>
+        </div>
+      </div>
+
+      <div id="delete-user-progress" class="hidden">
+        <div class="du-progress-center">
+          <div class="du-spinner" aria-hidden="true"></div>
+          <div class="du-progress-title" id="delete-user-progress-title">Deletion in progress…</div>
+          <div class="du-stage-rail" id="delete-user-stage-rail" aria-hidden="true">
+            <span class="du-stage-pip" data-du-stage="content">Content</span>
+            <span class="du-stage-pip" data-du-stage="media">Media</span>
+            <span class="du-stage-pip" data-du-stage="identity">Identity</span>
+            <span class="du-stage-pip" data-du-stage="auth">Account</span>
+            <span class="du-stage-pip" data-du-stage="verify">Verify</span>
+          </div>
+          <div class="du-progress-stage" id="delete-user-progress-stage"></div>
+          <div class="du-progress-counts" id="delete-user-progress-counts"></div>
+        </div>
+      </div>
+
+      <div id="delete-user-result" class="hidden">
+        <div class="du-result-center">
+          <div class="du-result-icon" id="delete-user-result-icon" aria-hidden="true">✓</div>
+          <div class="du-result-title" id="delete-user-result-title"></div>
+          <div class="du-result-text" id="delete-user-result-text"></div>
+          <div class="du-result-counts" id="delete-user-result-counts"></div>
+        </div>
+        <div class="du-actions">
+          <button id="delete-user-result-close" class="button ghost">CLOSE</button>
+          <span class="spacer"></span>
+          <button id="delete-user-result-retry" class="button danger-solid hidden">RETRY / RESUME</button>
+          <button id="delete-user-result-done" class="button">DONE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OWNER DASHBOARD (permanent owners only)
+       Grouped into tabs so global/destructive actions are separated by intent:
+         Overview        → statistics + system status
+         Communications  → broadcast, scheduled broadcasts, pinned announcement
+         Appearance      → birthday theme, festive skin
+         Storage         → photo & file migration, expired story cleanup
+         AI              → test the bot, bot personality
+         Administration  → admins, permissions, audit log, admin help requests
+       Every control keeps its original id, so js/app.js (which binds them) is
+       untouched. The tab plumbing lives in js/owner-ui.js; if that file ever
+       fails to load, all six panels simply stack and nothing is hidden. -->
+  <div id="modal-owner-dashboard-backdrop" class="modal-backdrop hidden" data-cap="global.dashboard">
+    <div id="owner-dashboard-modal" class="modal owner-dashboard-modal" role="dialog" aria-modal="true" aria-labelledby="owner-dashboard-title">
+      <div class="manage-users-titlebar owner-titlebar">
+        <h3 id="owner-dashboard-title">Owner Dashboard</h3>
+        <div class="owner-titlebar-right">
+          <span class="owner-scope-chip" title="Every control here is owner-only">Owner only</span>
+          <button id="owner-dashboard-close-btn" class="icon-btn" aria-label="Close owner dashboard">✕</button>
+        </div>
+      </div>
+
+      <!-- Headline summary cards. These sit ABOVE the tabs so the owner sees the
+           shape of the system whichever tab they are on; every detailed control
+           stays in the tab that owns it. Storage and AI are mirrors — they copy
+           the summary chip of their own section, so there is still exactly one
+           source of truth per feature and nothing here is a second guess. -->
+      <!-- v84: each card is a real button that opens the section it summarises,
+           and the mirrored "On · <cloud>" chip is split into a short state plus a
+           detail note (data-owner-note) so nothing has to break mid-word. -->
+      <div id="owner-status-cards" class="owner-status-cards" role="group" aria-label="Dashboard summary">
+        <button type="button" class="owner-status-card" data-owner-goto="overview" title="Open the Overview tab">
+          <span class="owner-status-card-label">System</span>
+          <span class="owner-status-card-value is-pending" id="owner-card-system">—</span>
+          <span class="owner-status-card-note" id="owner-card-system-note">Checking…</span>
+        </button>
+        <button type="button" class="owner-status-card" data-owner-goto="communications" title="Open Communications">
+          <span class="owner-status-card-label">Broadcasts</span>
+          <span class="owner-status-card-value is-pending" id="owner-card-broadcasts">—</span>
+          <span class="owner-status-card-note" id="owner-card-broadcasts-note">Loading…</span>
+        </button>
+        <button type="button" class="owner-status-card" data-owner-goto="storage" title="Open Storage">
+          <span class="owner-status-card-label">Storage</span>
+          <span class="owner-status-card-value is-pending" id="owner-card-storage" data-owner-mirror="media-admin-summary" data-owner-note="owner-card-storage-note">—</span>
+          <span class="owner-status-card-note" id="owner-card-storage-note">Photo &amp; file uploads</span>
+        </button>
+        <button type="button" class="owner-status-card" data-owner-goto="bot" title="Open the AI section">
+          <span class="owner-status-card-label">AI</span>
+          <span class="owner-status-card-value is-pending" id="owner-card-ai" data-owner-mirror="ai-bot-admin-summary" data-owner-note="owner-card-ai-note">—</span>
+          <span class="owner-status-card-note" id="owner-card-ai-note">Bot answers</span>
+        </button>
+        <button type="button" class="owner-status-card" data-owner-goto="administration" title="Open Administration">
+          <span class="owner-status-card-label">Moderation</span>
+          <span class="owner-status-card-value is-pending" id="owner-card-moderation">—</span>
+          <span class="owner-status-card-note" id="owner-card-moderation-note">Loading…</span>
+        </button>
+      </div>
+
+      <div id="owner-tabs" class="owner-tabs" role="tablist" aria-label="Owner dashboard sections">
+        <button type="button" class="owner-tab" id="owner-tab-overview" role="tab" aria-controls="owner-panel-overview" aria-selected="true" tabindex="0" data-owner-tab="overview"><span class="owner-tab-icon" aria-hidden="true">📊</span><span class="owner-tab-label">Overview</span></button>
+        <button type="button" class="owner-tab" id="owner-tab-communications" role="tab" aria-controls="owner-panel-communications" aria-selected="false" tabindex="-1" data-owner-tab="communications"><span class="owner-tab-icon" aria-hidden="true">📣</span><span class="owner-tab-label">Communications</span></button>
+        <button type="button" class="owner-tab" id="owner-tab-appearance" role="tab" aria-controls="owner-panel-appearance" aria-selected="false" tabindex="-1" data-owner-tab="appearance"><span class="owner-tab-icon" aria-hidden="true">🎨</span><span class="owner-tab-label">Appearance</span></button>
+        <button type="button" class="owner-tab" id="owner-tab-storage" role="tab" aria-controls="owner-panel-storage" aria-selected="false" tabindex="-1" data-owner-tab="storage"><span class="owner-tab-icon" aria-hidden="true">🗄️</span><span class="owner-tab-label">Storage</span></button>
+        <button type="button" class="owner-tab" id="owner-tab-bot" role="tab" aria-controls="owner-panel-bot" aria-selected="false" tabindex="-1" data-owner-tab="bot"><span class="owner-tab-icon" aria-hidden="true">🤖</span><span class="owner-tab-label">AI</span></button>
+        <button type="button" class="owner-tab" id="owner-tab-administration" role="tab" aria-controls="owner-panel-administration" aria-selected="false" tabindex="-1" data-owner-tab="administration"><span class="owner-tab-icon" aria-hidden="true">🛡️</span><span class="owner-tab-label">Administration</span></button>
+      </div>
+
+      <div id="owner-dashboard" class="owner-dashboard hidden">
+
+        <!-- ───────────── OVERVIEW ───────────── -->
+        <section class="owner-panel" id="owner-panel-overview" data-owner-panel="overview" role="tabpanel" aria-labelledby="owner-tab-overview" tabindex="0">
+          <div class="bday-admin owner-card">
+            <div class="owner-panel-head">
+              <h4>At a glance</h4>
+              <button id="owner-metrics-refresh" class="link-btn">Refresh</button>
+            </div>
+            <div class="owner-stats is-loading"><div><strong id="owner-stat-users">—</strong><span>Total users</span></div><div><strong id="owner-stat-messages">—</strong><span>Messages today</span></div><div><strong id="owner-stat-active">—</strong><span>Active this week</span></div></div>
+            <div id="owner-spark-wrap" class="owner-spark-wrap hidden">
+              <div id="owner-spark" class="owner-spark" role="img" aria-label="Last seven days of messages"></div>
+              <span id="owner-spark-caption" class="owner-spark-caption"></span>
+            </div>
+
+            <div class="owner-subhead">System status</div>
+            <div class="owner-status-list">
+              <div class="owner-status-row"><span class="owner-status-key">Connection</span><span class="owner-status-value is-pending" id="owner-sys-connection">—</span></div>
+              <div class="owner-status-row"><span class="owner-status-key">Dashboard data</span><span class="owner-status-value is-pending" id="owner-sys-updated" aria-label="Loading"></span></div>
+              <div class="owner-status-row"><span class="owner-status-key">Photo &amp; file storage</span><span class="owner-status-value is-pending" data-owner-mirror="media-admin-summary">—</span></div>
+              <div class="owner-status-row"><span class="owner-status-key">AI bot answers</span><span class="owner-status-value is-pending" data-owner-mirror="ai-bot-admin-summary">—</span></div>
+              <div class="owner-status-row"><span class="owner-status-key">Scheduled broadcasts</span><span class="owner-status-value is-pending" data-owner-mirror="scheduled-broadcasts-summary">—</span></div>
+              <div class="owner-status-row"><span class="owner-status-key">Pinned announcement</span><span class="owner-status-value is-pending" data-owner-mirror="announcement-admin-summary">—</span></div>
+              <div class="owner-status-row"><span class="owner-status-key">Birthday theme</span><span class="owner-status-value is-pending" data-owner-mirror="bday-admin-summary">—</span></div>
+              <div class="owner-status-row"><span class="owner-status-key">Festive skin</span><span class="owner-status-value is-pending" data-owner-mirror="festive-admin-summary">—</span></div>
+              <div class="owner-status-row"><span class="owner-status-key">Expired story photos</span><span class="owner-status-value is-pending" data-owner-mirror="story-cleanup-summary">—</span></div>
+            </div>
+            <div id="owner-sys-alert" class="owner-sys-alert" role="status" aria-live="polite" hidden></div>
+            <div class="bday-admin-hint">Every row shows the live state of the feature it names — change something in another tab and it updates here.</div>
+          </div>
+
+          <div id="owner-deletion-card" class="bday-admin admin-card owner-card">
+            <div class="owner-panel-head">
+              <h4>Group deletion requests</h4>
+              <button id="owner-delreq-refresh" class="link-btn">Refresh</button>
+            </div>
+            <div class="bday-admin-hint">When the owner asks to delete a group they are not the only admin of, the group admin(s) get 7 days to answer. <strong>Approve</strong> deletes it, <strong>Keep</strong> cancels the request, and no answer at all deletes it automatically when the deadline passes (the sweep below also runs when this dashboard opens).</div>
+            <div id="owner-delreq-list" class="owner-delreq-list"><div class="owner-empty">Loading…</div></div>
+            <div class="owner-panel-head" style="margin-top:10px">
+              <h4 style="font-size:12px;opacity:.8">Expired requests</h4>
+              <button id="owner-delreq-sweep" class="link-btn">Run sweep now</button>
+            </div>
+            <div id="owner-delreq-status" class="owner-group-sub" role="status" aria-live="polite"></div>
+          </div>
+
+          <div id="owner-diagnostics" class="bday-admin media-admin owner-card">
+            <div class="owner-panel-head">
+              <h4>Diagnostics</h4>
+              <button id="owner-diag-refresh" class="link-btn">Refresh</button>
+            </div>
+            <div class="bday-admin-hint">How much of the free hosting plan you've used, plus a few health counters. Numbers come straight from Cloudinary and from small counters — nothing here scans your whole database, so it's cheap to check any time.</div>
+            <div class="owner-status-list" id="owner-diag-version-list">
+              <div class="owner-status-row"><span class="owner-status-key">App release</span><span class="owner-status-value is-pending" id="owner-diag-version">—</span></div>
+              <div class="owner-status-row"><span class="owner-status-key">Security rules fingerprint</span><span class="owner-status-value is-pending" id="owner-diag-rules">—</span></div>
+              <div class="owner-status-row"><span class="owner-status-key">Backend bundle</span><span class="owner-status-value is-pending" id="owner-diag-backend">—</span></div>
+            </div>
+            <div class="owner-subhead">Photo &amp; file storage (Cloudinary)</div>
+            <div class="owner-diag-meter">
+              <div class="owner-diag-meter-head"><span>Storage</span><span id="owner-diag-storage-text">—</span></div>
+              <div class="owner-diag-bar"><div class="owner-diag-bar-fill" id="owner-diag-storage-bar"></div></div>
+            </div>
+            <div class="owner-diag-meter">
+              <div class="owner-diag-meter-head"><span>Bandwidth (this month)</span><span id="owner-diag-bandwidth-text">—</span></div>
+              <div class="owner-diag-bar"><div class="owner-diag-bar-fill" id="owner-diag-bandwidth-bar"></div></div>
+            </div>
+            <div class="owner-status-list">
+              <div class="owner-status-row"><span class="owner-status-key">Stored files</span><span class="owner-status-value is-pending" id="owner-diag-resources">—</span></div>
+              <div class="owner-status-row"><span class="owner-status-key">API calls (this month)</span><span class="owner-status-value is-pending" id="owner-diag-requests">—</span></div>
+            </div>
+            <div class="owner-subhead">Database counters</div>
+            <div class="owner-status-list">
+              <div class="owner-status-row"><span class="owner-status-key">Total users</span><span class="owner-status-value is-pending" id="owner-diag-users">—</span></div>
+              <button type="button" class="owner-status-row owner-status-row-btn" id="owner-diag-groups-toggle" aria-expanded="false" aria-controls="owner-diag-groups-panel"><span class="owner-status-key">Total groups <span class="owner-diag-caret" aria-hidden="true">▸</span> <span class="owner-diag-tap-hint">(tap to see all)</span></span><span class="owner-status-value is-pending" id="owner-diag-groups">—</span></button>
+              <div class="owner-status-row"><span class="owner-status-key">Messages today</span><span class="owner-status-value is-pending" id="owner-diag-today">—</span></div>
+              <div class="owner-status-row"><span class="owner-status-key">Broadcasts waiting to send</span><span class="owner-status-value is-pending" id="owner-diag-sched">—</span></div>
+              <div class="owner-status-row"><span class="owner-status-key">Items awaiting review</span><span class="owner-status-value is-pending" id="owner-diag-review">—</span></div>
+            </div>
+            <div id="owner-diag-groups-panel" class="owner-diag-groups-panel" hidden>
+              <div id="owner-diag-groups-list" class="owner-diag-groups-list"></div>
+              <div class="bday-admin-hint">Every group record in the whole database: everyone's DMs 💬 and groups 👥, plus announcement channels 📢. Your own chat list only shows chats you're in — most of these belong to other members. Message contents are never shown here.</div>
+            </div>
+            <div class="owner-diag-links">
+              <a href="https://console.firebase.google.com/project/betachat-v2/usage" target="_blank" rel="noopener noreferrer">Exact database size &amp; usage ↗</a>
+              <a href="https://console.cloudinary.com/console/lua/usage" target="_blank" rel="noopener noreferrer">Cloudinary usage page ↗</a>
+            </div>
+            <div class="bday-admin-hint">The exact database size only lives in the Firebase usage report (free plan: 1&nbsp;GB stored, 10&nbsp;GB downloaded/month) — the link above opens it. Cloudinary's free 25 monthly credits refill on your billing date.</div>
+            <div id="owner-diag-status" class="owner-sys-alert" role="status" aria-live="polite" hidden></div>
+          </div>
+        </section>
+
+        <!-- ───────────── COMMUNICATIONS ───────────── -->
+        <section class="owner-panel" id="owner-panel-communications" data-owner-panel="communications" role="tabpanel" aria-labelledby="owner-tab-communications" tabindex="0">
+          <div class="bday-admin owner-card">
+            <div class="audit-head"><span>📣 Broadcast</span><span class="bday-admin-summary">Everyone, right now</span></div>
+            <div class="bday-admin-hint">Drops one message into every user's chat and every user sees it. It can't be dismissed — use it for things people need to keep.</div>
+            <div class="broadcast-row"><input id="broadcast-input" class="input" maxlength="500" placeholder="Write an announcement for everyone…" /><button id="broadcast-btn" class="button">Broadcast</button></div>
+            <div class="broadcast-schedule-row">
+              <input id="broadcast-note-input" class="input" maxlength="80" placeholder="Note for yourself (optional) — e.g. Eid greeting. Only you see this." aria-label="Private note for this scheduled announcement" />
+              <input id="broadcast-schedule-input" type="datetime-local" class="input" aria-label="Date and time to send the announcement" />
+              <button id="broadcast-schedule-btn" class="button ghost">Schedule for later</button>
+            </div>
+            <div class="bday-admin-hint">“Schedule for later” sends the same message as above, but on a timer — write the text first, pick a date and time, then press it.</div>
+          </div>
+
+          <div id="scheduled-broadcasts-admin" class="bday-admin media-admin owner-card">
+            <div class="audit-head"><span>🕒 Scheduled broadcasts</span><span id="scheduled-broadcasts-summary" class="bday-admin-summary">None scheduled</span></div>
+            <div class="bday-admin-hint">BetaChat checks every ~10 minutes and sends each one automatically once its time comes — you can cancel one any time before then.</div>
+            <div id="scheduled-broadcasts-list" class="scheduled-broadcasts-list"></div>
+          </div>
+
+          <div id="announcement-admin" class="bday-admin media-admin owner-card">
+            <div class="audit-head"><span>📣 Pinned announcement banner</span><span id="announcement-admin-summary" class="bday-admin-summary">Not showing</span></div>
+            <div class="bday-admin-hint">A short notice pinned to the top of everyone's chat list until they dismiss it (or you clear it) — good for "we'll be down for 10 minutes tonight" type notices. This is different from “Broadcast” above, which sends a one-off message into everyone's chats instead.</div>
+            <textarea id="announcement-input" class="input announcement-textarea" maxlength="200" rows="2" placeholder="e.g. BetaChat will be down for 10 minutes tonight at 11pm for an update."></textarea>
+            <div class="announcement-admin-actions">
+              <button type="button" id="announcement-save-btn" class="button">Save &amp; show</button>
+              <button type="button" id="announcement-clear-btn" class="button ghost" disabled>Clear banner</button>
+            </div>
+            <div id="announcement-admin-status" class="member-row-status"></div>
+          </div>
+        </section>
+
+        <!-- ───────────── APPEARANCE ───────────── -->
+        <section class="owner-panel" id="owner-panel-appearance" data-owner-panel="appearance" role="tabpanel" aria-labelledby="owner-tab-appearance" tabindex="0">
+          <div class="bday-admin owner-card" id="bday-admin">
+            <div class="audit-head"><span>🎂 Birthday theme for users</span><span id="bday-admin-summary" class="bday-admin-summary">Off</span></div>
+            <div class="bday-mode-row" role="radiogroup" aria-label="Who gets the Birthday theme">
+              <button type="button" class="bday-mode-btn" data-bday-mode="off" role="radio" aria-checked="true">Off</button>
+              <button type="button" class="bday-mode-btn" data-bday-mode="everyone" role="radio" aria-checked="false">Everyone</button>
+              <button type="button" class="bday-mode-btn" data-bday-mode="selected" role="radio" aria-checked="false">Selected users</button>
+            </div>
+            <div id="bday-selected-wrap" class="bday-selected-wrap hidden">
+              <div id="bday-chips" class="bday-chips"></div>
+              <div class="bday-add-row"><input id="bday-add-input" class="input" list="bday-user-options" maxlength="40" autocomplete="off" placeholder="Type a username…" /><button type="button" id="bday-add-btn" class="button">Add</button></div>
+              <datalist id="bday-user-options"></datalist>
+            </div>
+            <label class="bday-optout"><input type="checkbox" id="bday-allow-optout" /> <span>Let users switch it off for themselves</span></label>
+            <div class="bday-admin-hint">Off = every user decides in their own Settings. Everyone / Selected users switches it on for them (they see a 🎂 surprise), on top of their dark or light mode.</div>
+            <div id="bday-admin-status" class="member-row-status"></div>
+          </div>
+
+          <div class="bday-admin owner-card" id="festive-admin">
+            <div class="audit-head"><span>🎉 Festive skin for users</span><span id="festive-admin-summary" class="bday-admin-summary">No skin chosen</span></div>
+            <div class="festive-skin-choose-row" role="radiogroup" aria-label="Which festive skin">
+              <button type="button" class="festive-skin-choose-btn" data-festive-skin="eid" role="radio" aria-checked="false" title="Eid — date follows the lunar calendar">🌙 Eid</button>
+              <button type="button" class="festive-skin-choose-btn" data-festive-skin="eid-adha" role="radio" aria-checked="false" title="Eid-ul-Adha — date follows the lunar calendar">🐐 Eid-ul-Adha</button>
+              <button type="button" class="festive-skin-choose-btn" data-festive-skin="pohela-falgun" role="radio" aria-checked="false" title="Pohela Falgun — first day of spring, 13 February">🌼 Pohela Falgun</button>
+              <button type="button" class="festive-skin-choose-btn" data-festive-skin="language-day" role="radio" aria-checked="false" title="Language Day (Amar Ekushey) — 21 February">🕊️ Language Day</button>
+              <button type="button" class="festive-skin-choose-btn" data-festive-skin="independence-day" role="radio" aria-checked="false" title="Independence Day — 26 March">🇧🇩 Independence Day</button>
+              <button type="button" class="festive-skin-choose-btn" data-festive-skin="pohela-boishakh" role="radio" aria-checked="false" title="Pohela Boishakh — Bengali New Year, 14 April">🪅 Pohela Boishakh</button>
+              <button type="button" class="festive-skin-choose-btn" data-festive-skin="victory-day" role="radio" aria-checked="false" title="Victory Day — 16 December">🎖️ Victory Day</button>
+              <button type="button" class="festive-skin-choose-btn" data-festive-skin="winter" role="radio" aria-checked="false" title="Winter — December to January">❄️ Winter</button>
+              <button type="button" class="festive-skin-choose-btn" data-festive-skin="neon" role="radio" aria-checked="false" title="Neon — electric cyan and magenta">⚡ Neon</button>
+              <button type="button" class="festive-skin-choose-btn" data-festive-skin="glass" role="radio" aria-checked="false" title="Glass — frosted, glassmorphism">🫧 Glass</button>
+              <button type="button" class="festive-skin-choose-btn" data-festive-skin="midnight" role="radio" aria-checked="false" title="Midnight — deep navy and gold">🌌 Midnight</button>
+              <button type="button" class="festive-skin-choose-btn" data-festive-skin="love" role="radio" aria-checked="false" title="Love — for one person at a time, sent as a surprise from below">💗 Love</button>
+            </div>
+            <div class="bday-mode-row" role="radiogroup" aria-label="Who gets the festive skin">
+              <button type="button" class="festive-mode-btn" data-festive-mode="off" role="radio" aria-checked="true">Off</button>
+              <button type="button" class="festive-mode-btn" data-festive-mode="everyone" role="radio" aria-checked="false">Everyone</button>
+              <button type="button" class="festive-mode-btn" data-festive-mode="selected" role="radio" aria-checked="false">Selected users</button>
+            </div>
+            <div id="festive-selected-wrap" class="bday-selected-wrap hidden">
+              <div id="festive-chips" class="bday-chips"></div>
+              <div class="bday-add-row"><input id="festive-add-input" class="input" list="festive-user-options" maxlength="40" autocomplete="off" placeholder="Type a username…" /><button type="button" id="festive-add-btn" class="button">Add</button></div>
+              <datalist id="festive-user-options"></datalist>
+            </div>
+            <label class="bday-optout"><input type="checkbox" id="festive-allow-optout" /> <span>Let users pick something else for themselves</span></label>
+            <div class="bday-admin-hint">Pick a skin above, then who gets it. Off = every user decides for themselves in Settings. Switching a skin on here sends the affected users a friendly in-app note.</div>
+            <div id="festive-admin-status" class="member-row-status"></div>
+          </div>
+          <!-- 💗 Love surprise: the one card that is about a single person rather
+               than a setting. Owner-only, same capability as the themes above. -->
+          <div class="bday-admin owner-card" id="love-admin" data-cap="global.themes">
+            <div class="audit-head"><span>💗 Love surprise</span><span id="love-admin-summary" class="bday-admin-summary">Nobody yet</span></div>
+            <div class="bday-admin-hint">Send the 💗 Love theme to one person as a surprise. It turns on for them
+              alone — nobody else sees it, and they are told only that someone special thought of them.
+              They can switch it off, and it never touches anyone else's app.</div>
+            <div class="bday-add-row">
+              <input id="love-recipient" class="input" list="love-user-options" maxlength="40" autocomplete="off" placeholder="Their username" />
+              <datalist id="love-user-options"></datalist>
+              <button type="button" id="love-send-btn" class="button small">💗 Send</button>
+            </div>
+            <input id="love-note" class="input" maxlength="140" autocomplete="off" placeholder="A note for them (optional, 140 characters)" />
+            <div class="love-gift-row">
+              <label class="bday-optout"><input type="checkbox" id="love-secret" checked /> <span>Send it as a secret admirer (don't show my name)</span></label>
+            </div>
+            <div class="love-gift-row">
+              <label class="love-gift-label" for="love-duration">Keep it on for</label>
+              <select id="love-duration" class="input love-gift-select">
+                <option value="0" selected>Until I turn it off</option>
+                <option value="24">24 hours</option>
+                <option value="168">7 days</option>
+                <option value="720">30 days</option>
+              </select>
+            </div>
+            <div id="love-gift-list" class="love-gift-list"></div>
+            <div id="love-admin-status" class="member-row-status"></div>
+          </div>
+        </section>
+
+        <!-- ───────────── STORAGE ───────────── -->
+        <section class="owner-panel" id="owner-panel-storage" data-owner-panel="storage" role="tabpanel" aria-labelledby="owner-tab-storage" tabindex="0">
+          <div id="media-admin" class="bday-admin media-admin owner-card">
+            <div class="audit-head"><span>📷 Photo &amp; file storage</span><span id="media-admin-summary" class="bday-admin-summary">—</span></div>
+            <div id="media-admin-hint" class="bday-admin-hint"></div>
+            <button type="button" id="media-migrate-btn" class="button full" disabled>Move old photos to the cloud</button>
+            <div id="media-admin-status" class="member-row-status"></div>
+          </div>
+
+          <div id="story-cleanup-admin" class="bday-admin media-admin owner-card">
+            <div class="audit-head"><span>🧹 Expired story photos</span><span id="story-cleanup-summary" class="bday-admin-summary">—</span></div>
+            <div id="story-cleanup-hint" class="bday-admin-hint">Runs automatically once a day. Stories already disappear from everyone's view after 24 hours — this clears out the leftover photos/rows so they don't sit around forever.</div>
+            <button type="button" id="story-cleanup-btn" class="button full">Clean up now</button>
+            <div id="story-cleanup-status" class="member-row-status"></div>
+          </div>
+        </section>
+
+        <!-- ───────────── AI BOT ───────────── -->
+        <section class="owner-panel" id="owner-panel-bot" data-owner-panel="bot" role="tabpanel" aria-labelledby="owner-tab-bot" tabindex="0">
+          <div id="ai-bot-admin" class="bday-admin media-admin owner-card">
+            <div class="audit-head"><span>🤖 Test the bot</span><span id="ai-bot-admin-summary" class="bday-admin-summary">—</span></div>
+            <div id="ai-bot-admin-hint" class="bday-admin-hint"></div>
+            <button type="button" id="ai-bot-test-btn" class="button full" disabled>Ask the bot a test question</button>
+            <div id="ai-bot-admin-status" class="member-row-status"></div>
+            <div class="bday-admin-hint">The test question is written in Bangla on purpose — it proves the bot answers in the language people actually speak to it.</div>
+          </div>
+
+          <div class="bday-admin media-admin owner-card">
+            <div class="audit-head botpersona-head"><span>🎭 Bot personality</span><span class="bday-admin-summary">Name, tone &amp; emoji</span></div>
+            <div class="bday-admin-hint">Changes what the bot calls itself and how it talks when it answers. Its account name in chats stays "BetaChat Bot" either way.</div>
+            <input type="text" id="botpersona-name-input" class="input" maxlength="30" placeholder="BetaChat Bot" autocomplete="off" />
+            <div class="bday-mode-row" role="radiogroup" aria-label="Tone of voice">
+              <button type="button" class="botpersona-tone-btn" data-tone="friendly" role="radio" aria-checked="true">😊 Friendly</button>
+              <button type="button" class="botpersona-tone-btn" data-tone="formal" role="radio" aria-checked="false">🎩 Formal</button>
+              <button type="button" class="botpersona-tone-btn" data-tone="playful" role="radio" aria-checked="false">🎈 Playful</button>
+              <button type="button" class="botpersona-tone-btn" data-tone="concise" role="radio" aria-checked="false">✂️ Concise</button>
+            </div>
+            <div class="bday-mode-row" role="radiogroup" aria-label="Emoji level">
+              <button type="button" class="botpersona-emoji-btn" data-emoji="none" role="radio" aria-checked="false">No emoji</button>
+              <button type="button" class="botpersona-emoji-btn" data-emoji="light" role="radio" aria-checked="true">A little</button>
+              <button type="button" class="botpersona-emoji-btn" data-emoji="more" role="radio" aria-checked="false">More</button>
+            </div>
+            <textarea id="botpersona-notes-input" class="input" maxlength="300" rows="2" placeholder="Optional: anything it should always mention or avoid"></textarea>
+            <button type="button" id="botpersona-save-btn" class="button full">Save personality</button>
+            <div id="botpersona-status" class="member-row-status"></div>
+          </div>
+        </section>
+
+        <!-- ───────────── ADMINISTRATION ───────────── -->
+        <section class="owner-panel" id="owner-panel-administration" data-owner-panel="administration" role="tabpanel" aria-labelledby="owner-tab-administration" tabindex="0">
+          <div class="bday-admin media-admin owner-card">
+            <div class="audit-head"><span>🛡️ Admins</span><span id="owner-admin-count" class="bday-admin-summary">—</span></div>
+            <div class="bday-admin-hint">Site admins can moderate — they see the Reports inbox and can block ordinary members. They can't open this dashboard, and no global switch below is theirs.</div>
+            <div id="owner-admin-roster" class="owner-roster"></div>
+            <button type="button" id="owner-open-manage-users" class="button full">Open Manage users</button>
+            <button type="button" id="owner-sanitize-broadcasts" class="button full owner-sanitize-broadcasts">🔒 Hide members of past announcement groups</button>
+            <button type="button" id="owner-purge-legacy-announcements" class="button full owner-sanitize-broadcasts">🗑 Delete old announcement groups</button>
+            <div class="bday-admin-hint">One-time privacy pass: removes the member roster from announcement groups made before the v94 update. New ones never store a roster. Safe to run again — it reports when nothing is left to do. “Delete old announcement groups” removes those pre-v95 chats and their messages entirely, leaving a single persistent “BetaChat announcement” group.</div>
+          </div>
+
+          <div class="bday-admin owner-card">
+            <div class="audit-head"><span>🔐 Permissions</span><span class="bday-admin-summary">Who can do what</span></div>
+            <div id="owner-admin-scope" class="owner-scope-grid"></div>
+            <div class="owner-subhead">Full capability matrix</div>
+            <div id="owner-permission-matrix" class="owner-perm" role="table" aria-label="Who can do what"></div>
+            <div class="owner-legend">
+              <span><b>✓</b> allowed</span><span><b>✕</b> Owner only</span>
+              <span><b>—</b> doesn't apply</span><span><b>🔒</b> enforced on the server too</span>
+              <span><b>○</b> shown in the app only</span>
+            </div>
+            <div class="bday-admin-hint">Both lists above come from one shared table, so this matrix, the Settings rows and the dashboard can never disagree. Each global action lives in exactly one panel: <strong>Broadcast · Scheduled · Banner</strong> in Communications, <strong>Themes</strong> in Appearance, <strong>Migrate · Story cleanup</strong> in Storage, <strong>Bot voice</strong> in <strong>AI</strong>.</div>
+          </div>
+
+          <div class="bday-admin media-admin owner-card">
+            <div class="audit-head"><span>📥 Manual review</span><button id="owner-review-refresh" class="link-btn">Refresh</button></div>
+            <div id="owner-review-list" class="owner-audit-list owner-review-list" aria-live="polite">
+              <div class="owner-empty">Loading…</div>
+            </div>
+            <div class="bday-admin-hint">Deletions never silently erase data whose ownership is uncertain. When a group is deleted, members' own chat-list rows, read/typing leftovers and cloud assets are filed here instead — look each over, clean up by hand if needed, and dismiss when done.</div>
+          </div>
+
+          <div class="bday-admin media-admin owner-card">
+            <div class="audit-head"><span>🧾 Audit log</span><button id="owner-audit-refresh" class="link-btn">Refresh</button></div>
+            <div id="owner-audit-filters" class="audit-filters" role="tablist" aria-label="Filter the activity log"></div>
+            <div id="owner-audit-list" class="owner-audit-list" aria-live="polite" aria-busy="true">
+              <div class="owner-skel-entry"><span class="owner-skel-bar w-78"></span><span class="owner-skel-bar w-52"></span></div>
+              <div class="owner-skel-entry"><span class="owner-skel-bar w-64"></span><span class="owner-skel-bar w-38"></span></div>
+              <div class="owner-skel-entry"><span class="owner-skel-bar w-78"></span><span class="owner-skel-bar w-52"></span></div>
+            </div>
+            <div class="audit-actions">
+              <button type="button" id="owner-audit-more" class="button full ghost hidden">Show older entries</button>
+              <button type="button" id="owner-audit-copy" class="button full ghost">Copy log</button>
+              <button type="button" id="owner-audit-csv" class="button full ghost">Download CSV</button>
+            </div>
+            <div class="bday-admin-hint">Every owner action lands here automatically — who did it, when, and what changed. 12 entries first; <strong>Show older</strong> pulls 60. <strong>Copy log</strong> gives you the same list as plain text, and <strong>Download CSV</strong> saves it as a file you can open in Excel — both respect the filter you picked above.</div>
+          </div>
+
+          <div class="bday-admin media-admin owner-card">
+            <div class="audit-head"><span>🙋 Admin help requests</span><span id="owner-help-requests-summary" class="bday-admin-summary">—</span></div>
+            <div class="bday-admin-hint">Questions the bot couldn't answer, and people who asked for a human. Admins can answer these too; this is your window into the queue.</div>
+            <button type="button" id="owner-open-bot-requests" class="button full ghost">Open help requests &amp; bot chats</button>
+          </div>
+        </section>
+
+      </div>
+
+      <div class="owner-footer">
+        <div id="owner-dashboard-status" class="member-row-status" role="status" aria-live="polite"></div>
+        <button id="owner-dashboard-close-bottom-btn" class="button full ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 💗 LOVE SURPRISE (what the recipient sees, once) -->
+  <div id="modal-love-backdrop" class="modal-backdrop hidden">
+    <div id="modal-love" class="modal love-reveal" role="dialog" aria-modal="true" aria-labelledby="love-reveal-title">
+      <div class="love-reveal-heart" aria-hidden="true">💗</div>
+      <h3 id="love-reveal-title">Someone special thought of you</h3>
+      <p id="love-reveal-from" class="love-reveal-from">A secret admirer turned on Love mode for you</p>
+      <p id="love-reveal-note" class="love-reveal-note hidden"></p>
+      <p class="love-reveal-hint">It is yours to keep — the whole app is wearing it for you. You can turn it off any time in Settings → Theme.</p>
+      <div class="love-reveal-actions">
+        <button type="button" id="love-keep-btn" class="button">💗 Keep it on</button>
+        <button type="button" id="love-off-btn" class="button ghost small">Turn it off</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN DASHBOARD (site admins and owners)
+       A shell around the moderation tools an Admin already has — it contains no
+       global/owner control at all (tests/admin-dashboard.test.js asserts exactly
+       that). The real Reports list and Bot-conversation list are moved in when the
+       sheet opens and put back when it closes, so js/app.js keeps rendering the
+       same elements it always did and the standalone screens keep working.
+       Styling is the owner dashboard's own classes: one visual language, one place
+       to change it, and the phone accordion comes along free (js/admin-ui.js). -->
+  <div id="modal-admin-dashboard-backdrop" class="modal-backdrop hidden" data-cap="moderation.dashboard">
+    <div id="admin-dashboard-modal" class="modal owner-dashboard-modal" role="dialog" aria-modal="true" aria-labelledby="admin-dashboard-title">
+      <div class="manage-users-titlebar owner-titlebar">
+        <h3 id="admin-dashboard-title">Admin dashboard</h3>
+        <div class="owner-titlebar-right">
+          <span class="owner-scope-chip admin-scope-chip" title="Moderation tools only — every global switch stays with the Owner">Admin · moderation</span>
+          <button id="admin-dashboard-close-btn" class="icon-btn" aria-label="Close admin dashboard">✕</button>
+        </div>
+      </div>
+
+      <div id="admin-tabs" class="owner-tabs" role="tablist" aria-label="Admin dashboard sections">
+        <button type="button" class="owner-tab" id="admin-tab-overview" role="tab" aria-controls="admin-panel-overview" aria-selected="true" tabindex="0" data-admin-tab="overview"><span class="owner-tab-icon" aria-hidden="true">📋</span><span class="owner-tab-label">Overview</span></button>
+        <button type="button" class="owner-tab" id="admin-tab-reports" role="tab" aria-controls="admin-panel-reports" aria-selected="false" tabindex="-1" data-admin-tab="reports"><span class="owner-tab-icon" aria-hidden="true">⚑</span><span class="owner-tab-label">Reports</span></button>
+        <button type="button" class="owner-tab" id="admin-tab-help" role="tab" aria-controls="admin-panel-help" aria-selected="false" tabindex="-1" data-admin-tab="help"><span class="owner-tab-icon" aria-hidden="true">🤖</span><span class="owner-tab-label">Help requests</span></button>
+        <button type="button" class="owner-tab" id="admin-tab-members" role="tab" aria-controls="admin-panel-members" aria-selected="false" tabindex="-1" data-admin-tab="members"><span class="owner-tab-icon" aria-hidden="true">👥</span><span class="owner-tab-label">Members</span></button>
+        <button type="button" class="owner-tab" id="admin-tab-scope" role="tab" aria-controls="admin-panel-scope" aria-selected="false" tabindex="-1" data-admin-tab="scope"><span class="owner-tab-icon" aria-hidden="true">🛡️</span><span class="owner-tab-label">My scope</span></button>
+      </div>
+
+      <div id="admin-dashboard" class="owner-dashboard">
+        <section class="owner-panel" id="admin-panel-overview" role="tabpanel" aria-labelledby="admin-tab-overview" data-admin-panel="overview">
+          <div class="owner-card">
+            <div class="owner-card-head"><h4>Moderation at a glance</h4><button id="admin-refresh-btn" class="link-btn">Refresh</button></div>
+            <div class="admin-tiles">
+              <div class="admin-tile"><span id="admin-tile-reports-open" class="admin-tile-num">—</span><span class="admin-tile-label">Open reports</span></div>
+              <div class="admin-tile"><span id="admin-tile-reports-resolved" class="admin-tile-num">—</span><span class="admin-tile-label">Resolved</span></div>
+              <div class="admin-tile"><span id="admin-tile-help-waiting" class="admin-tile-num">—</span><span class="admin-tile-label">Help waiting</span></div>
+              <div class="admin-tile"><span id="admin-tile-bot-chats" class="admin-tile-num">—</span><span class="admin-tile-label">Bot chats</span></div>
+            </div>
+          </div>
+          <div class="owner-card">
+            <div class="owner-card-head"><h4>Waiting the longest</h4><span class="owner-card-note">Open reports, oldest first</span></div>
+            <div id="admin-overview-reports" class="admin-mini-list"></div>
+          </div>
+          <div class="bday-admin-hint">Everything here is moderation. Broadcasts, themes, storage, the bot's personality and the owner activity log stay with the Owner — <button type="button" id="admin-open-scope" class="link-btn">see the full list</button>.</div>
+        </section>
+
+        <section class="owner-panel" id="admin-panel-reports" role="tabpanel" aria-labelledby="admin-tab-reports" data-admin-panel="reports" hidden>
+          <div class="bday-admin-hint">Open reports appear first; <strong>Mark resolved</strong> closes one. This is the same inbox as Settings → Reports, not a copy of it.</div>
+          <div id="admin-reports-host" class="admin-host"></div>
+        </section>
+
+        <section class="owner-panel" id="admin-panel-help" role="tabpanel" aria-labelledby="admin-tab-help" data-admin-panel="help" hidden>
+          <div class="bday-admin-hint">People who asked the bot for a human, then every bot conversation. Tap anyone to open their full chat.</div>
+          <div id="admin-help-host" class="admin-host"></div>
+        </section>
+
+        <section class="owner-panel" id="admin-panel-members" role="tabpanel" aria-labelledby="admin-tab-members" data-admin-panel="members" hidden>
+          <div class="owner-card">
+            <div class="owner-card-head"><h4>Find a member</h4><span class="owner-card-note">name or username</span></div>
+            <input id="admin-member-search" class="input" type="search" placeholder="Search people…" autocomplete="off" />
+            <div id="admin-member-list" class="admin-member-list" aria-live="polite"></div>
+          </div>
+          <div class="bday-admin-hint">Blocking and unblocking happen from a person's profile. Server verified, so it takes effect everywhere. An Admin can act on ordinary members only — never on another Admin or the Owner.</div>
+        </section>
+
+        <section class="owner-panel" id="admin-panel-scope" role="tabpanel" aria-labelledby="admin-tab-scope" data-admin-panel="scope" hidden>
+          <div id="admin-scope" class="owner-scope"></div>
+        </section>
+      </div>
+
+      <div class="owner-footer">
+        <div id="admin-dashboard-status" class="member-row-status" role="status" aria-live="polite"></div>
+        <button id="admin-dashboard-close-bottom-btn" class="button full ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOT REQUESTS / CONVERSATIONS (owner only) -->
+  <div id="modal-botrequests-backdrop" class="modal-backdrop hidden" data-cap="moderation.helpRequests">
+    <div class="modal">
+      <h3>🤖 Admin help requests &amp; bot conversations</h3>
+      <div class="subtitle">Appointment requests appear at top. Tap anyone to open their full bot chat.</div>
+      <div id="botrequests-list" class="manageusers-list"></div>
+      <div class="modal-gap"></div>
+      <button id="botrequests-close-btn" class="button full ghost">Close</button>
+    </div>
+  </div>
+
+  <div id="modal-bot-memory-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bot-memory-title">
+    <div class="modal bot-feature-modal">
+      <div class="modal-header"><div id="bot-memory-title" class="modal-title">Bot memory</div><button type="button" id="bot-memory-close" class="icon-btn" aria-label="Close Bot memory">✕</button></div>
+      <p class="bot-feature-note">Off by default. Your saved preferences are shown here and can be edited or cleared. The private rules addendum enables account sync; until it is applied and you reload, this browser keeps a local copy.</p>
+      <label class="bot-memory-toggle"><input type="checkbox" id="bot-memory-enabled" /> Let Bot use these preferences in answers</label>
+      <label class="bot-feature-label" for="bot-memory-language">Reply language</label>
+      <select id="bot-memory-language" class="input"><option value="auto">Match my message</option><option value="Bangla">Bangla</option><option value="Banglish">Banglish</option><option value="English">English</option></select>
+      <label class="bot-feature-label" for="bot-memory-style">Explanation style</label>
+      <select id="bot-memory-style" class="input"><option value="simple">Simple</option><option value="step-by-step">Step by step</option><option value="concise">Concise</option></select>
+      <label class="bot-feature-label" for="bot-memory-topics">Topics you want Bot to remember (optional)</label>
+      <textarea id="bot-memory-topics" class="input" maxlength="500" rows="3" placeholder="For example: practising algebra; explain one step at a time"></textarea>
+      <div id="bot-memory-status" class="bot-feature-note" role="status" aria-live="polite"></div>
+      <div class="modal-footer"><button type="button" id="bot-memory-clear" class="button ghost">Clear saved memory</button><button type="button" id="bot-memory-save" class="button">Save</button></div>
+    </div>
+  </div>
+
+  <div id="modal-bot-attachment-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bot-attachment-title">
+    <div class="modal bot-feature-modal">
+      <div class="modal-header"><div id="bot-attachment-title" class="modal-title">Ask about an image or PDF</div><button type="button" id="bot-attachment-close" class="icon-btn" aria-label="Cancel attachment question">✕</button></div>
+      <p class="bot-feature-note">Preview the selected file. It is sent to the configured vision provider only when you choose “Send to Bot”. It is not added to the chat or saved as extracted text.</p>
+      <div id="bot-attachment-preview" class="bot-attachment-preview"></div>
+      <label class="bot-feature-label" for="bot-attachment-question">What should the Bot do?</label>
+      <textarea id="bot-attachment-question" class="input" maxlength="1000" rows="3" placeholder="Read the question and show what you understood"></textarea>
+      <div id="bot-attachment-status" class="bot-feature-note" role="status" aria-live="polite"></div>
+      <div class="modal-footer"><button type="button" id="bot-attachment-cancel" class="button ghost">Cancel</button><button type="button" id="bot-attachment-send" class="button">Send to Bot</button></div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/permissions.js"></script>
+  <script src="js/qrcode-lib.js"></script>
+  <script src="js/audit-log.js"></script>
+  <script src="js/notify.js"></script>
+  <script src="js/sparkline.js"></script>
+  <script src="js/birthdays.js"></script>
+  <script src="js/anniversaries.js"></script>
+  <script src="js/voicenotes.js"></script>
+  <script src="js/sanitize.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/ui.js"></script>
+<script src="js/owner-ui.js"></script>
+<script src="js/admin-ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "appId": "com.betachat.app",
+  "appName": "BetaChat",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

@@ -1,0 +1,102 @@
+name: Build BetaChat
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    name: Web bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage site
+        run: |
+          mkdir -p dist/betachat
+          rsync -a \
+            --exclude='.git' --exclude='.github' --exclude='dist' \
+            --exclude='android' --exclude='www' --exclude='node_modules' \
+            --exclude='capacitor.config.json' --exclude='js/native-config.js' \
+            ./ dist/betachat/
+
+      - name: Zip
+        run: |
+          cd dist
+          zip -qr betachat-web.zip betachat
+          ls -lh betachat-web.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: betachat-web
+          path: dist/betachat-web.zip
+          if-no-files-found: error
+
+  apk:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Capacitor
+        run: npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+
+      - name: Stage web assets
+        run: |
+          mkdir -p www
+          rsync -a \
+            --exclude='.git' --exclude='.github' --exclude='www' \
+            --exclude='android' --exclude='node_modules' --exclude='dist' \
+            ./ www/
+          sed -i 's#<script src="js/config.js"></script>#<script src="js/native-config.js"></script>\n<script src="js/config.js"></script>#' www/index.html
+          grep -n 'native-config.js' www/index.html
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: betachat-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [web, apk]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "artifacts/betachat-web/betachat-web.zip" \
+            "artifacts/betachat-apk/app-debug.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "BetaChat $GITHUB_REF_NAME" \
+            --generate-notes
