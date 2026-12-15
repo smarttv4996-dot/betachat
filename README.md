@@ -9,16 +9,18 @@ owner/admin dashboard. No build step: the folder is the app.
 |---|---|
 | **Live app** | https://betachat.pages.dev |
 | **Download** | [Releases](../../releases) — `app-debug.apk` (Android) or `betachat-web.zip` |
-| **Source snapshot** | v110 · 15 December 2026 |
+| **Source snapshot** | v111 · 15 December 2026 |
 | **Project page** | https://smarttv4996-dot.github.io/betachat/ |
 
 ## Features
 
 - Real-time one-to-one and group chat on Firebase Realtime Database
+- Per-chat draft autosave with clear saved, restored, and storage-unavailable feedback
 - Stories, friends, username search and invite QR codes
 - Photos, voice notes, polls, reactions and disappearing messages
 - In-app + desktop notifications, and a help bot with optional AI answers
 - Owner dashboard: usage charts, audit log, moderation, broadcast scheduling, bot settings
+- Manage Users panel with responsive account cards, searchable status, and clearer action grouping
 - Admin dashboard: reports, help requests and member lookup
 - Installable PWA, plus an Android app built with Capacitor
 

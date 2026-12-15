@@ -259,6 +259,7 @@
           <span id="draft-count" class="draft-count hidden">0 / 4000</span>
           <button id="send-btn" class="send-btn" aria-label="Send message"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
         </div>
+        <div id="draft-save-status" class="draft-save-status hidden" aria-live="polite" aria-atomic="true"></div>
         <div id="send-status" class="send-status hidden" aria-live="polite"><span id="send-status-text"></span><button type="button" id="bot-stop-btn" class="button small hidden">Stop Bot</button></div>
       </div>
     </div>
@@ -811,13 +812,17 @@
 
   <!-- MANAGE USERS (owner only) -->
   <div id="modal-manageusers-backdrop" class="modal-backdrop hidden" data-cap="global.admins">
-    <button id="manageusers-close-float-btn" class="manageusers-close-float" aria-label="Close owner dashboard">✕</button>
     <div class="modal manage-users-modal">
-      <div class="manage-users-titlebar"><h3>Manage users</h3><button id="manageusers-close-top-btn" class="icon-btn" aria-label="Close manage users">✕</button></div>
-      <input id="manageusers-search" class="input" placeholder="Search username…" />
-      <div id="manageusers-list" class="manageusers-list"></div>
-      <div class="modal-gap"></div>
-      <button id="manageusers-close-btn" class="button full ghost">Close</button>
+      <div class="manage-users-titlebar">
+        <div class="manage-users-heading"><span class="manage-users-eyebrow">COMMUNITY</span><h3>Manage users</h3><p>Find an account and review its status or actions.</p></div>
+        <button id="manageusers-close-top-btn" class="icon-btn" aria-label="Close manage users">✕</button>
+      </div>
+      <div class="manage-users-toolbar">
+        <div class="manage-users-searchbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="manageusers-search" class="input" type="search" placeholder="Search name or username" aria-label="Search users" autocomplete="off" /><button id="manageusers-search-clear" type="button" class="manage-users-search-clear hidden" aria-label="Clear user search">×</button></div>
+        <span id="manageusers-summary" class="manage-users-summary" aria-live="polite" aria-atomic="true"></span>
+      </div>
+      <div id="manageusers-list" class="manageusers-list" role="list" aria-label="Users"><div class="manage-users-empty" role="listitem"><span class="manage-users-loading" aria-hidden="true"></span><strong>Loading users…</strong></div></div>
+      <button id="manageusers-close-btn" class="button full ghost">Done</button>
     </div>
   </div>
 

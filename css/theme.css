@@ -393,6 +393,8 @@ html[data-theme] .msg-delete-btn:hover { background: var(--t-danger-soft); color
 html[data-theme] .search-no-results, html[data-theme] .empty-messages { background: var(--t-surface-2); color: var(--t-text-2); }
 /* composer: one pill with the actions inside and a round send button */
 html[data-theme] .composer { margin: 0 18px 16px; padding: 6px 6px 6px 8px; gap: 2px; background: var(--t-surface-2); border: 1px solid var(--t-border); border-radius: 999px; box-shadow: none; align-items: center; }
+html[data-theme] .draft-save-status { padding: 0 18px 8px; color: var(--t-text-3); font-size: 11px; line-height: 1.35; text-align: end; }
+html[data-theme] .draft-save-status:not(.hidden) { display: block; }
 html[data-theme] .composer .input { order: 1; background: transparent; border: 0; box-shadow: none; padding: 11px 6px 11px 10px; margin: 0; color: var(--t-text); font-size: 15px; }
 html[data-theme] .composer .attach-btn { order: 2; width: 38px; height: 38px; border: 0; background: transparent; color: var(--t-text-2); border-radius: 50%; }
 html[data-theme] .composer .attach-btn:hover { background: var(--t-surface-3); color: var(--t-accent); }
@@ -506,6 +508,21 @@ html[data-theme] .textstory-swatch.active { border-color: var(--t-text); }
 html[data-theme] .report-user-label { background: var(--t-danger-soft); color: var(--t-danger); }
 html[data-theme] .report-row { background: var(--t-surface-2); border-color: var(--t-border); }
 html[data-theme] .manageusers-row { border-color: var(--t-border-soft); }
+html[data-theme] .manageusers-row { background: var(--t-surface-2); box-shadow: 0 5px 16px rgba(0,0,0,.08); }
+html[data-theme] .manage-users-toolbar { border-color: var(--t-border); }
+html[data-theme] .manage-users-heading p, html[data-theme] .manage-users-summary { color: var(--t-text-3); }
+html[data-theme] .manage-users-eyebrow { color: var(--t-accent); }
+html[data-theme] .manage-users-searchbox .input { background: var(--t-surface-2); border-color: var(--t-border); color: var(--t-text); padding: 10px 38px; }
+html[data-theme] .manage-users-search-clear:hover { background: var(--t-surface-3); color: var(--t-text); }
+html[data-theme] .manage-users-empty { color: var(--t-text-2); }
+html[data-theme] .manage-users-empty strong { color: var(--t-text); }
+html[data-theme] .manage-users-empty-icon { border-color: var(--t-border); color: var(--t-accent); }
+html[data-theme] .manage-users-loading { border-color: var(--t-border); border-top-color: var(--t-accent); }
+html[data-theme] .manage-users-retry { border-color: var(--t-border); background: var(--t-surface-2); color: var(--t-accent); }
+html[data-theme] .manage-users-retry:hover { background: var(--t-surface-3); }
+html[data-theme] .manageusers-row-actions { border-color: var(--t-border); }
+html[data-theme] .manageusers-row-actions button.danger, html[data-theme] .manageusers-dangerzone button.danger { color: var(--t-danger); border-color: var(--t-danger); }
+html[data-theme] .manageusers-dangerzone button.warn { color: var(--t-warn); border-color: var(--t-warn); }
 html[data-theme] .manageusers-status, html[data-theme] .manageusers-row-name { color: var(--t-text-2); }
 html[data-theme] .manageusers-row-name { color: var(--t-text); }
 html[data-theme] .manageusers-tag { border-color: var(--t-border); color: var(--t-text-2); }

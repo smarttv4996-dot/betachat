@@ -580,6 +580,7 @@ const imageInput = el("image-input");
 const fileInput = el("file-input");
 const draftInput = el("draft-input");
 const draftCount = el("draft-count");
+const draftSaveStatus = el("draft-save-status");
 const sendBtn = el("send-btn");
 const mentionPicker = el("mention-picker");
 const sendStatus = el("send-status");
@@ -859,6 +860,7 @@ async function restoreAuthenticatedAccount(user, epoch) {
 (function setupModalAccessibility() {
   var FOCUSABLE = 'a[href], button:not([disabled]), textarea, input:not([type="hidden"]), select, [tabindex]:not([tabindex="-1"])';
   var lastFocused = null;
+  var returnFocusByBackdrop = new WeakMap();
 
   function isOpen(b) { return !!b && !b.classList.contains("hidden"); }
   function topBackdrop() {
@@ -888,9 +890,18 @@ async function restoreAuthenticatedAccount(user, epoch) {
   }, true);
   // Tab trap: keep focus inside the open modal (wrap at the ends).
   document.addEventListener("keydown", function (e) {
-    if (e.key !== "Tab") return;
     var bd = topBackdrop();
     if (!bd) return;
+    if (e.key === "Escape") {
+      var close = bd.querySelector('button[aria-label^="Close" i], button[id*="close" i], button[id*="cancel" i], button[id*="done" i]');
+      var items = focusables(bd);
+      if (close && items.indexOf(close) !== -1) {
+        e.preventDefault();
+        close.click();
+      }
+      return;
+    }
+    if (e.key !== "Tab") return;
     var items = focusables(bd);
     if (!items.length) return;
     var first = items[0], last = items[items.length - 1];
@@ -901,15 +912,23 @@ async function restoreAuthenticatedAccount(user, epoch) {
   }, true);
   function onBackdropChange(bd) {
     if (isOpen(bd)) {
+      if (!bd.contains(document.activeElement)) returnFocusByBackdrop.set(bd, document.activeElement);
       // opened: move focus in only if a call site hasn't already focused something inside
       if (!bd.contains(document.activeElement)) {
         var items = focusables(bd);
         if (items.length) items[0].focus();
       }
-    } else if (!topBackdrop() && lastFocused && document.contains(lastFocused)) {
-      // topmost closed: return focus to the trigger
-      try { lastFocused.focus(); } catch (_) {}
-      lastFocused = null;
+    } else {
+      var parent = topBackdrop();
+      var opener = returnFocusByBackdrop.get(bd);
+      if (opener && document.contains(opener) && (!parent || parent.contains(opener))) {
+        try { opener.focus(); } catch (_) {}
+      } else if (!parent && lastFocused && document.contains(lastFocused)) {
+        // Last modal closed: return focus to the control that opened the sheet.
+        try { lastFocused.focus(); } catch (_) {}
+        lastFocused = null;
+      }
+      returnFocusByBackdrop.delete(bd);
     }
   }
   // Watch each existing backdrop for open/close (cheap — few of them)…
@@ -1685,9 +1704,10 @@ const ownerDashboardCloseBottomBtn = el("owner-dashboard-close-bottom-btn");
 const modalManageUsersBackdrop = el("modal-manageusers-backdrop");
 const manageUsersList = el("manageusers-list");
 const manageUsersSearch = el("manageusers-search");
+const manageUsersSearchClear = el("manageusers-search-clear");
+const manageUsersSummary = el("manageusers-summary");
 const manageUsersCloseBtn = el("manageusers-close-btn");
 const manageUsersCloseTopBtn = el("manageusers-close-top-btn");
-const manageUsersCloseFloatBtn = el("manageusers-close-float-btn");
 const ownerDashboard = el("owner-dashboard");
 const ownerMetricsRefresh = el("owner-metrics-refresh");
 const ownerStatsBox = document.querySelector("#owner-dashboard .owner-stats");   // skeleton state lives here
@@ -1777,22 +1797,39 @@ function stopManageUsersPresence() {
   manageUsersPresenceCache = {};
 }
 
+let manageUsersLoadState = "idle";
+let manageUsersLoadRequest = 0;
 manageUsersBtn.addEventListener("click", () => {
   if (!isOwner()) return;
+  const request = ++manageUsersLoadRequest;
+  stopManageUsersPresence();
+  manageUsersLoadState = "loading";
   modalManageUsersBackdrop.classList.remove("hidden");
+  manageUsersList.setAttribute("aria-busy", "true");
+  manageUsersSummary.textContent = "Loading…";
+  manageUsersList.innerHTML = '<div class="manage-users-empty" role="listitem"><span class="manage-users-loading" aria-hidden="true"></span><strong>Loading users…</strong></div>';
   db.ref("usernames").once("value").then((snap) => {
+    if (request !== manageUsersLoadRequest || modalManageUsersBackdrop.classList.contains("hidden") || !isOwner()) return;
     allUsernamesCache = snap.val() || {};
+    manageUsersLoadState = "ready";
+    manageUsersList.setAttribute("aria-busy", "false");
     renderManageUsersList();
     syncManageUsersPresenceListeners();
+  }).catch(() => {
+    if (request !== manageUsersLoadRequest || modalManageUsersBackdrop.classList.contains("hidden") || !isOwner()) return;
+    manageUsersLoadState = "error";
+    manageUsersList.setAttribute("aria-busy", "false");
+    manageUsersSummary.textContent = "Couldn’t load users";
+    manageUsersList.innerHTML = '<div class="manage-users-empty" role="listitem"><span class="manage-users-empty-icon" aria-hidden="true">!</span><strong>Users could not be loaded</strong><span>Check your connection and try again.</span><button type="button" class="manage-users-retry">Try again</button></div>';
   });
 });
 function closeManageUsers() {
+  ++manageUsersLoadRequest;
   modalManageUsersBackdrop.classList.add("hidden");
   stopManageUsersPresence();
 }
 manageUsersCloseBtn.addEventListener("click", closeManageUsers);
 manageUsersCloseTopBtn.addEventListener("click", closeManageUsers);
-manageUsersCloseFloatBtn.addEventListener("click", closeManageUsers);
 function closeOwnerDashboard() { ownerDashboardBackdrop.classList.add("hidden"); }
 ownerDashboardBtn.addEventListener("click", () => { if (!isOwner()) return; loadOwnerMetrics(); loadOwnerSpark(); loadOwnerDiagnostics(); loadAuditLog(); loadBirthdayAdmin(); loadFestiveAdmin(); loadLoveAdmin(); loadMediaAdmin(); loadStoryCleanupAdmin(); loadAiBotAdmin(); loadBotPersonaAdmin(); renderAnnouncementAdmin(); loadScheduledBroadcasts(); refreshScheduleMin(); startScheduledBroadcastPoll(); loadManualReview(); loadDeletionRequests(); sweepDeletionRequests(); ownerDashboardBackdrop.classList.remove("hidden"); });
 // ---------- v106: owner dashboard — group deletion requests ----------
@@ -1936,21 +1973,36 @@ ownerDashboardCloseBtn.addEventListener("click", closeOwnerDashboard);
 ownerDashboardCloseBottomBtn.addEventListener("click", closeOwnerDashboard);
 ownerDashboardBackdrop.addEventListener("click", (e) => { if (e.target === ownerDashboardBackdrop) closeOwnerDashboard(); });
 modalManageUsersBackdrop.addEventListener("click", (e) => { if (e.target === modalManageUsersBackdrop) closeManageUsers(); });
-manageUsersSearch.addEventListener("input", renderManageUsersList);
+manageUsersSearch.addEventListener("input", () => {
+  manageUsersSearchClear.classList.toggle("hidden", !manageUsersSearch.value);
+  renderManageUsersList();
+});
+manageUsersSearchClear.addEventListener("click", () => {
+  manageUsersSearch.value = "";
+  manageUsersSearchClear.classList.add("hidden");
+  renderManageUsersList();
+  manageUsersSearch.focus();
+});
+manageUsersList.addEventListener("click", (event) => {
+  if (event.target.closest(".manage-users-retry")) manageUsersBtn.click();
+});
 
 function renderManageUsersList() {
-  if (!isOwner()) return;
+  if (!isOwner() || manageUsersLoadState === "loading" || manageUsersLoadState === "error") return;
   const q = manageUsersSearch.value.trim().toLowerCase();
   manageUsersList.innerHTML = "";
-  const keys = Object.keys(allUsernamesCache)
-    .filter((k) => !q || k.includes(q) || String(allUsernamesCache[k]).toLowerCase().includes(q))
+  const visibleKeys = Object.keys(allUsernamesCache)
     // Non-owner admins never see users the owner has hidden from the panel.
     .filter((k) => isOwner() || !isHiddenFromAdmins(k))
     .sort();
+  const keys = visibleKeys.filter((k) => !q || k.toLowerCase().includes(q) || String(allUsernamesCache[k]).toLowerCase().includes(q));
+  manageUsersSummary.textContent = q
+    ? `${keys.length} of ${visibleKeys.length} users`
+    : `${keys.length} ${keys.length === 1 ? "user" : "users"}`;
   if (keys.length === 0) {
     manageUsersList.innerHTML = q
-      ? `<div class="no-results">${noResultsInnerHtml(q)}</div>`
-      : `<div class="member-row-status">No users yet.</div>`;
+      ? `<div class="manage-users-empty" role="listitem"><span class="manage-users-empty-icon" aria-hidden="true">⌕</span><strong>No matching users</strong><span>Try a different name or username.</span></div>`
+      : `<div class="manage-users-empty" role="listitem"><span class="manage-users-empty-icon" aria-hidden="true">♙</span><strong>No users yet</strong><span>Accounts will appear here when they join.</span></div>`;
     return;
   }
   keys.forEach((key) => {
@@ -1975,6 +2027,7 @@ function renderManageUsersList() {
       : "";
     const row = document.createElement("div");
     row.className = "manageusers-row";
+    row.setAttribute("role", "listitem");
     row.innerHTML = `
       <div class="manageusers-row-name"><span class="manageusers-row-namestring">${escapeHtml(name)}</span>${presenceHtml}
         <div class="manageusers-row-tags">
@@ -2670,7 +2723,7 @@ function loadOwnerDiagnostics() {
   DIAG_VALUE_IDS.forEach((id) => { const n = el(id); if (n) n.classList.add("is-pending"); });
   if (ownerDiagStatus) { ownerDiagStatus.hidden = false; ownerDiagStatus.textContent = "Checking live usage…"; }
   ownerTools("diagnostics-summary").then((d) => {
-    diagSet("owner-diag-version", "v110 (" + (d.swNamespace || "betachat-shell-v110") + ")");
+    diagSet("owner-diag-version", "v111 (" + (d.swNamespace || "betachat-shell-v111") + ")");
     diagSet("owner-diag-rules", d.rulesShaExpected ? d.rulesShaExpected.slice(0, 12) + "…" : "—");
     diagSet("owner-diag-backend", d.bundle || "—");
     const c = d.counts || {};
@@ -5028,6 +5081,9 @@ function renderChatList() {
 
     const row = document.createElement("div");
     row.className = "chat-row" + (activeChatCode === g.code ? " active" : "");
+    row.setAttribute("role", "button");
+    row.tabIndex = 0;
+    row.setAttribute("aria-label", "Open chat: " + rowName);
     row.dataset.code = g.code;
     row.dataset.kind = g.isDirect ? (g.isBotChat ? "bot" : "dm") : "group";
     row.innerHTML = `
@@ -5039,9 +5095,15 @@ function renderChatList() {
       ${pendingRequests > 0 ? `<div class="chat-row-request-badge" title="Pending join requests">${pendingRequests}</div>` : ""}
       <div class="chat-row-trailing"><span class="chat-row-time">${g.lastActivity ? escapeHtml(timeLabel(g.lastActivity)) : ""}</span>${unread ? '<span class="chat-row-unread-dot"></span>' : ""}</div>
     `;
-    row.addEventListener("click", () => {
+    const activateRow = () => {
       openChat(g.code);
       if (pendingRequests > 0) membersBtn.click();
+    };
+    row.addEventListener("click", activateRow);
+    row.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      activateRow();
     });
     chatListEl.appendChild(row);
   });
@@ -6920,10 +6982,38 @@ function populateSearchSenders() {
 }
 
 function draftStorageKey(code) { return "betachat-draft-" + myKey() + "-" + code; }
-function saveDraft() { if (activeChatCode) localStorage.setItem(draftStorageKey(activeChatCode), draftInput.value); }
+let draftSaveStatusTimer = null;
+function showDraftSaveStatus(message, delay) {
+  if (!draftSaveStatus) return;
+  clearTimeout(draftSaveStatusTimer);
+  if (!message) {
+    draftSaveStatus.textContent = "";
+    draftSaveStatus.classList.add("hidden");
+    return;
+  }
+  draftSaveStatusTimer = setTimeout(() => {
+    draftSaveStatus.textContent = message;
+    draftSaveStatus.classList.remove("hidden");
+  }, delay || 500);
+}
+function saveDraft() {
+  if (!activeChatCode) return;
+  try {
+    localStorage.setItem(draftStorageKey(activeChatCode), draftInput.value);
+    showDraftSaveStatus(draftInput.value ? "Draft saved on this device." : "", 600);
+  } catch (_) {
+    showDraftSaveStatus("Draft could not be saved on this device.", 600);
+  }
+}
 // The counter appears once a message gets close to the 4,000 characters the rules allow.
 function restoreDraft(code) {
-  draftInput.value = localStorage.getItem(draftStorageKey(code)) || "";
+  try {
+    draftInput.value = localStorage.getItem(draftStorageKey(code)) || "";
+    showDraftSaveStatus(draftInput.value ? "Draft restored from this device." : "", 0);
+  } catch (_) {
+    draftInput.value = "";
+    showDraftSaveStatus("Draft storage is unavailable on this device.", 0);
+  }
   autosizeDraft();
   draftCount.textContent = draftInput.value.length + " / 4000";
   draftCount.classList.toggle("hidden", draftInput.value.length < 3000);
@@ -9123,7 +9213,11 @@ function pushMessage(extra, targetCode, queued) {
         // A message that waited offline leaves its words in the draft box, so a closed app
         // cannot lose them. Now that they are actually sent, clear the box — but only if it
         // still holds exactly those words, so anything typed since is never thrown away.
-        if (msg.text && draftInput.value.trim() === msg.text.trim()) { draftInput.value = ""; autosizeDraft(); }
+        if (msg.text && draftInput.value.trim() === msg.text.trim()) {
+          draftInput.value = "";
+          autosizeDraft();
+          showDraftSaveStatus("", 0);
+        }
         setSendStatus("success", "Sent");
         setTimeout(() => setSendStatus("", ""), 900);
       } else {
