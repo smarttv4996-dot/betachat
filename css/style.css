@@ -308,6 +308,7 @@ html, body {
 .chat-settings-row-arrow { color: var(--muted-dim); font-size: 16px; }
 .chat-settings-row.danger { color: var(--danger); }
 .chat-settings-row.danger .chat-settings-row-icon { filter: none; }
+a.chat-settings-row, a.chat-settings-row:visited, a.chat-settings-row:hover { text-decoration: none; }
 
 .search-bar { display: flex; align-items: center; gap: 8px; padding: 10px 20px; border-bottom: 1px solid var(--border-solid); }
 .search-bar .input { flex: 1; }
