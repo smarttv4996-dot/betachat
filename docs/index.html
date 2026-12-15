@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BetaChat — Free Real-Time Chat App for Web &amp; Android</title>
+  <meta name="description" content="BetaChat is a free real-time chat app for web and Android. Message friends and groups, share photos, voice notes and stories, and manage the community from an owner dashboard. Built with HTML/CSS/JS on Firebase Realtime Database.">
+  <link rel="canonical" href="https://smarttv4996-dot.github.io/betachat/">
+  <meta name="theme-color" content="#0b1517">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="BetaChat — Free Real-Time Chat App for Web &amp; Android">
+  <meta property="og:description" content="Free real-time chat app on Firebase. Web PWA + Android APK. Source code and downloads on GitHub.">
+  <meta property="og:url" content="https://smarttv4996-dot.github.io/betachat/">
+  <meta property="og:image" content="https://smarttv4996-dot.github.io/betachat/icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "BetaChat",
+    "applicationCategory": "CommunicationApplication",
+    "operatingSystem": "Web, Android",
+    "url": "https://betachat.pages.dev",
+    "downloadUrl": "https://github.com/smarttv4996-dot/betachat/releases/latest",
+    "codeRepository": "https://github.com/smarttv4996-dot/betachat",
+    "description": "Free real-time chat app for web and Android: private and group chat, stories, photos, voice notes, polls, invite QR codes and an owner/admin dashboard. Built with HTML, CSS and JavaScript on Firebase Realtime Database.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "Ahsanul Arifin" }
+  }
+  </script>
+  <style>
+    :root { --bg:#0b1517; --panel:#102024; --line:#1d3a3f; --text:#e6f1f0; --muted:#9ab4b2; --accent:#33d6a6; --accent-ink:#04211a; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif; }
+    a { color:var(--accent); }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+    header.hero { padding: 56px 0 36px; }
+    .brand { display:flex; align-items:center; gap:14px; margin-bottom: 18px; }
+    .brand img { width:56px; height:56px; border-radius:14px; }
+    .brand span { font-size: 20px; font-weight: 800; letter-spacing: .2px; }
+    h1 { margin: 0 0 10px; font-size: clamp(28px, 5vw, 44px); line-height: 1.15; }
+    .lead { margin: 0 0 8px; color: var(--muted); font-size: 18px; max-width: 720px; }
+    .bn { margin: 0; color: var(--muted); font-size: 15px; }
+    .cta { display:flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    .btn { display:inline-block; padding: 12px 20px; border-radius: 12px; font-weight: 700; text-decoration:none; border: 1px solid var(--line); color: var(--text); background: var(--panel); }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    section { padding: 28px 0; border-top: 1px solid var(--line); }
+    h2 { font-size: 22px; margin: 0 0 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+    .card h3 { margin: 0 0 6px; font-size: 16px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+    ul.plain { padding-left: 20px; color: var(--muted); }
+    ul.plain li { margin: 4px 0; }
+    details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin: 10px 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    details p { margin: 8px 0 2px; color: var(--muted); }
+    footer { padding: 28px 0 44px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+    footer a { margin-right: 14px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="brand">
+      <img src="icon-180.png" alt="BetaChat app icon" width="56" height="56">
+      <span>BetaChat</span>
+    </div>
+    <h1>Free real-time chat for friends and groups</h1>
+    <p class="lead">BetaChat is a free chat app that runs in your browser and on Android. Message in real time, share photos, voice notes and stories, and keep the community safe with an owner and admin dashboard.</p>
+    <p class="bn">BetaChat — ফ্রি রিয়েল-টাইম চ্যাট অ্যাপ, ওয়েব ও অ্যান্ড্রয়েডে।</p>
+    <div class="cta">
+      <a class="btn primary" href="https://betachat.pages.dev">Open BetaChat (Web)</a>
+      <a class="btn" href="https://github.com/smarttv4996-dot/betachat/releases/latest">Download Android APK</a>
+      <a class="btn" href="https://github.com/smarttv4996-dot/betachat">Source code on GitHub</a>
+    </div>
+  </header>
+
+  <section>
+    <h2>Features</h2>
+    <div class="grid">
+      <div class="card"><h3>Real-time chat</h3><p>One-to-one and group chats that update instantly, powered by Firebase Realtime Database.</p></div>
+      <div class="card"><h3>Stories &amp; friends</h3><p>Post stories, find friends by username and invite people with QR codes or group invite codes.</p></div>
+      <div class="card"><h3>Photos &amp; voice notes</h3><p>Send photos, voice messages, polls, reactions and disappearing messages.</p></div>
+      <div class="card"><h3>Help bot</h3><p>An in-app bot answers common questions, with optional AI answers in Bangla and English.</p></div>
+      <div class="card"><h3>Owner dashboard</h3><p>Usage charts, audit log, moderation tools, broadcast scheduling and bot settings.</p></div>
+      <div class="card"><h3>Admin dashboard</h3><p>Reports, help requests and member lookup for moderators.</p></div>
+      <div class="card"><h3>Installable PWA</h3><p>Add BetaChat to your home screen from the browser and keep an offline shell.</p></div>
+      <div class="card"><h3>Android app</h3><p>A lightweight Android build made with Capacitor, downloaded as an APK from GitHub Releases.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How to install on Android</h2>
+    <ul class="plain">
+      <li>Open the <a href="https://github.com/smarttv4996-dot/betachat/releases/latest">latest release</a> and download <code>app-debug.apk</code>.</li>
+      <li>Open the downloaded file on your phone.</li>
+      <li>When Android asks, allow installing from this source, then tap Install.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Built with</h2>
+    <ul class="plain">
+      <li>HTML, CSS and JavaScript — no build step, the folder is the app</li>
+      <li>Firebase Realtime Database and Firebase Authentication</li>
+      <li>Service worker and web manifest for the installable PWA</li>
+      <li>Cloudflare Pages for hosting, Capacitor 7 for the Android build</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>FAQ</h2>
+    <details open>
+      <summary>Is BetaChat free?</summary>
+      <p>Yes. BetaChat is free to use in the browser and the Android APK is free to download from GitHub Releases.</p>
+    </details>
+    <details>
+      <summary>Does BetaChat work on Android and on the web?</summary>
+      <p>Yes. Use the web app at betachat.pages.dev in any modern browser, or install the Android APK from the Releases page.</p>
+    </details>
+    <details>
+      <summary>Where is the source code?</summary>
+      <p>The full source and the Firebase database rules are in the <a href="https://github.com/smarttv4996-dot/betachat">smarttv4996-dot/betachat</a> repository on GitHub.</p>
+    </details>
+    <details>
+      <summary>Who made BetaChat?</summary>
+      <p>BetaChat is a personal project by Ahsanul Arifin.</p>
+    </details>
+  </section>
+
+  <footer>
+    <a href="https://betachat.pages.dev">Web app</a>
+    <a href="https://github.com/smarttv4996-dot/betachat/releases/latest">Downloads</a>
+    <a href="https://github.com/smarttv4996-dot/betachat">GitHub</a>
+    <div style="margin-top:10px">© 2026 Ahsanul Arifin · BetaChat</div>
+  </footer>
+</div>
+</body>
+</html>

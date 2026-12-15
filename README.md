@@ -1,14 +1,26 @@
-# BetaChat
+# BetaChat — real-time chat app on Firebase
 
-A real-time chat app built as plain HTML/CSS/JS on top of Firebase Realtime Database —
-messaging, groups, stories, friends, a help bot, and owner/admin dashboards.
-No build step: the folder is the app.
+**BetaChat** is a free real-time chat app (web + Android) built with plain HTML, CSS and
+JavaScript on top of Firebase Realtime Database. Message friends and groups, share
+photos, voice notes and stories, and manage the whole community from a built-in
+owner/admin dashboard. No build step: the folder is the app.
 
 | | |
 |---|---|
 | **Live app** | https://betachat.pages.dev |
 | **Download** | [Releases](../../releases) — `app-debug.apk` (Android) or `betachat-web.zip` |
 | **Source snapshot** | v110 · 15 December 2026 |
+| **Project page** | https://smarttv4996-dot.github.io/betachat/ |
+
+## Features
+
+- Real-time one-to-one and group chat on Firebase Realtime Database
+- Stories, friends, username search and invite QR codes
+- Photos, voice notes, polls, reactions and disappearing messages
+- In-app + desktop notifications, and a help bot with optional AI answers
+- Owner dashboard: usage charts, audit log, moderation, broadcast scheduling, bot settings
+- Admin dashboard: reports, help requests and member lookup
+- Installable PWA, plus an Android app built with Capacitor
 
 ---
 
@@ -113,7 +125,7 @@ is `https://localhost` and neither hostname branch would resolve.
 Pushing a `v*` tag publishes a release with both files attached:
 
 ```bash
-git tag v109 && git push origin v109
+git tag v110 && git push origin v110
 ```
 
 **Debug builds are signed with the throwaway Android debug key** — fine for sideloading
@@ -126,6 +138,26 @@ keystore, kept out of this repo.
 - Invite codes and QR links are shared room keys, not per-person invitations.
 - Disappearing messages are a client-side convenience, not a cryptographic guarantee.
 - The free Firebase plan caps simultaneous connections and monthly transfer.
+
+## FAQ
+
+**Is BetaChat free?** Yes. The web app runs in any modern browser and the Android build
+is free to download from the [Releases](../../releases) page.
+
+**How do I install BetaChat on Android?** Download `app-debug.apk` from the latest
+release, open it on the phone and allow installing from unknown sources when asked.
+The APK is a debug-signed build meant for sideloading and testing.
+
+**Which technologies does BetaChat use?** HTML, CSS and JavaScript with the Firebase
+compat SDK (10.12), Firebase Realtime Database, Firebase Authentication, a service
+worker for the installable PWA, Cloudflare Pages for hosting, and Capacitor 7 for the
+Android build.
+
+**Is the source code open?** The source is published here so people can read it and
+download the app for personal use. Redistribution or hosting it as a competing service is
+not permitted — see [LICENSE](LICENSE).
+
+**Where do I report a problem?** Open an issue in this repository.
 
 ## Rights
 
