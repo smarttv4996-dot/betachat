@@ -29,7 +29,7 @@ const db = firebase.database();
 //   3. confirm the Firebase console shows VERIFIED requests
 //   4. only then press "Enforce" for Realtime Database
 // Enforcing before step 2-3 rejects every read and write, so the order matters.
-const APP_CHECK_SITE_KEY = "";
+const APP_CHECK_SITE_KEY = "6LeBWEguAAAAABfWueqOkVH1PvcQbVinizg-LU82";
 const APP_CHECK_DEBUG_TOKEN = false; // localhost testing only
 
 if (APP_CHECK_SITE_KEY && typeof firebase.appCheck === "function") {
