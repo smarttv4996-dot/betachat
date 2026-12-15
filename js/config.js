@@ -18,6 +18,26 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 
+// ---------- App Check (off until a site key is pasted below) ----------
+// App Check makes Firebase verify that a request came from this real app and not
+// from a script that copied the public config above. The reCAPTCHA v3 site key is
+// not a secret, but it must be registered for the exact origins the app runs on.
+//
+// Left empty on purpose: with no key, behaviour is identical to before. The flow is
+//   1. create a reCAPTCHA v3 site key for betachat.pages.dev (+ localhost)
+//   2. paste it here and deploy
+//   3. confirm the Firebase console shows VERIFIED requests
+//   4. only then press "Enforce" for Realtime Database
+// Enforcing before step 2-3 rejects every read and write, so the order matters.
+const APP_CHECK_SITE_KEY = "";
+const APP_CHECK_DEBUG_TOKEN = false; // localhost testing only
+
+if (APP_CHECK_SITE_KEY && typeof firebase.appCheck === "function") {
+  if (APP_CHECK_DEBUG_TOKEN) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+  // true = refresh the token before it expires, so long-lived tabs keep working.
+  firebase.appCheck().activate(APP_CHECK_SITE_KEY, true);
+}
+
 // ---------- Server API base (host-agnostic) ----------
 // Every serverless call goes through bcApiUrl(): media signing/deleting, account
 // setup, owner tools, broadcasts, notifications, AI replies and link previews.
