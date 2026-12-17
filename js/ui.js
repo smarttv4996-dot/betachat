@@ -8,6 +8,7 @@
   const $ = (id) => document.getElementById(id);
   const sidebar = $("sidebar");
   const chatList = $("chat-list");
+  const storiesBar = $("stories-bar");
   const chips = Array.from(document.querySelectorAll("#chat-filters .chip"));
   const navBtns = Array.from(document.querySelectorAll("#bottom-nav .bottom-nav-btn"));
   const nav = $("bottom-nav");
@@ -27,6 +28,20 @@
     unread: "<strong>You're all caught up</strong>New messages will show up here.",
   };
   function currentFilter() { return sidebar.dataset.filter || "all"; }
+  function syncStoriesPanel(name) {
+    if (!storiesBar) return;
+    const active = name === "stories";
+    if (active) {
+      storiesBar.setAttribute("role", "tabpanel");
+      storiesBar.setAttribute("aria-labelledby", "chat-filter-stories");
+      storiesBar.removeAttribute("aria-label");
+    } else {
+      storiesBar.setAttribute("role", "region");
+      storiesBar.setAttribute("aria-label", "Stories");
+      storiesBar.removeAttribute("aria-labelledby");
+    }
+  }
+  syncStoriesPanel(currentFilter());
   // The Unread chip carries a live count so it is obvious whether tapping it will
   // show anything. Zero unread keeps the chip quiet instead of showing "0".
   const unreadChipCount = $("unread-chip-count");
@@ -40,10 +55,13 @@
   refreshUnreadCount();
   function setFilter(name) {
     sidebar.dataset.filter = name;
+    syncStoriesPanel(name);
+    chatList.setAttribute("aria-labelledby", `chat-filter-${name === "stories" ? "all" : name}`);
     chips.forEach((c) => {
       const on = c.dataset.filter === name;
       c.classList.toggle("active", on);
       c.setAttribute("aria-selected", on ? "true" : "false");
+      c.tabIndex = on ? 0 : -1;
     });
     updateFilterEmpty();
     syncNav();
@@ -65,7 +83,22 @@
     filterEmpty.innerHTML = show ? EMPTY_COPY[f] : "";
     filterEmpty.classList.toggle("hidden", !show);
   }
-  chips.forEach((c) => c.addEventListener("click", () => setFilter(c.dataset.filter)));
+  chips.forEach((c) => {
+    c.addEventListener("click", () => setFilter(c.dataset.filter));
+    c.addEventListener("keydown", (event) => {
+      const index = chips.indexOf(c);
+      let next = index;
+      if (event.key === "ArrowRight") next = (index + 1) % chips.length;
+      else if (event.key === "ArrowLeft") next = (index - 1 + chips.length) % chips.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = chips.length - 1;
+      else return;
+      event.preventDefault();
+      const target = chips[next];
+      setFilter(target.dataset.filter);
+      target.focus();
+    });
+  });
   new MutationObserver(updateFilterEmpty).observe(chatList, { childList: true, subtree: true });
 
   // ---- phone bottom navigation ----

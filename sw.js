@@ -217,8 +217,8 @@
 //       nav + FAB on every phone width, the landscape sidebar list ended under the
 //       nav, and landscape phones wider than 900px pushed received-message actions
 //       off-screen again.
-// v129: restrained auth/chat transitions and a quieter composer focus state.
-const CACHE_NAME = "betachat-shell-v129";
+// v130: accessible form feedback, keyboard navigation, and visible focus states.
+const CACHE_NAME = "betachat-shell-v130";
 const SHELL_URLS = [
   "./",
   "./index.html",

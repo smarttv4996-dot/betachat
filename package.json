@@ -1,6 +1,6 @@
 {
   "name": "betachat",
-  "version": "129.0.0",
+  "version": "130.0.0",
   "private": true,
   "description": "BetaChat — real-time chat on Firebase Realtime Database. Plain HTML/CSS/JS, no build step.",
   "scripts": {

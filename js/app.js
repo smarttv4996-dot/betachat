@@ -1250,8 +1250,15 @@ function setAuthHeading(title, subtitle) {
 }
 function switchAuthTab(mode) {
   screenLogin.classList.toggle("signup-mode", mode === "signup");
-  signinError.textContent = "";
+  resetFormFieldGroup(signinError, [signinUsername, signinPassword]);
+  resetFormFieldGroup(forgotError, [forgotUsername]);
   signupError.textContent = "";
+  ["signup-username", "signup-email", "signup-password"].forEach((id) => {
+    const field = el(id), fieldError = el(id + "-error");
+    if (field) field.removeAttribute("aria-invalid");
+    if (fieldError) fieldError.textContent = "";
+  });
+  if (googleUsername) resetFormFieldGroup(googleUsernameError, [googleUsername]);
   authPaneForgot.classList.add("hidden");
   authPaneGoogleUsername.classList.add("hidden");
   authGoogleRow.classList.remove("hidden");
@@ -1274,10 +1281,26 @@ function switchAuthTab(mode) {
   }
 }
 
+// Local validation names the field to correct; service errors only announce feedback.
+function showFormFieldError(error, field, message) {
+  error.textContent = message;
+  field.setAttribute("aria-invalid", "true");
+  field.focus();
+}
+function clearFormFieldError(error, field, groupFields) {
+  field.removeAttribute("aria-invalid");
+  const peers = groupFields || [field];
+  if (!peers.some((peer) => peer !== field && peer.getAttribute("aria-invalid") === "true")) error.textContent = "";
+}
+function resetFormFieldGroup(error, fields) {
+  error.textContent = "";
+  fields.forEach((field) => field.removeAttribute("aria-invalid"));
+}
+
 // ---------- forgot password ----------
 forgotPasswordLink.addEventListener("click", (e) => {
   e.preventDefault();
-  forgotError.textContent = "";
+  resetFormFieldGroup(forgotError, [forgotUsername]);
   forgotSuccess.classList.add("hidden");
   forgotUsername.value = signinUsername.value.trim();
   setAuthHeading("Reset your password", "We’ll email you a secure reset link.");
@@ -1286,6 +1309,7 @@ forgotPasswordLink.addEventListener("click", (e) => {
 });
 backToSigninLink.addEventListener("click", (e) => {
   e.preventDefault();
+  resetFormFieldGroup(forgotError, [forgotUsername]);
   authPaneForgot.classList.add("hidden");
   setAuthHeading("Welcome back", "Sign in to pick up where you left off.");
   authPaneSignin.classList.remove("hidden");
@@ -1297,7 +1321,8 @@ function doForgotPassword() {
   const name = forgotUsername.value.trim();
   forgotError.textContent = "";
   forgotSuccess.classList.add("hidden");
-  if (!name) { forgotError.textContent = "Enter your username."; return; }
+  forgotUsername.removeAttribute("aria-invalid");
+  if (!name) { showFormFieldError(forgotError, forgotUsername, "Enter your username."); return; }
 
   forgotBtn.disabled = true;
   const key = encodeUsernameKey(name.toLowerCase());
@@ -1339,8 +1364,11 @@ function doSignIn() {
   if (signinBtn.disabled || googleSigninBtn.disabled || authFlowInProgress) return;
   const name = signinUsername.value.trim();
   const password = signinPassword.value;
-  signinError.textContent = "";
-  if (!name || !password) { signinError.textContent = "Enter your username or email and password."; return; }
+  resetFormFieldGroup(signinError, [signinUsername, signinPassword]);
+  if (!name || !password) {
+    showFormFieldError(signinError, name ? signinPassword : signinUsername, "Enter your username or email and password.");
+    return;
+  }
   signinBtn.disabled = true;
   resolveSigninEmail(name)
     .then((email) => firebase.auth().signInWithEmailAndPassword(email, password))
@@ -1477,9 +1505,9 @@ function doGoogleSignIn() {
 }
 
 function showGoogleUsernamePane() {
-  signinError.textContent = "";
+  resetFormFieldGroup(signinError, [signinUsername, signinPassword]);
   signupError.textContent = "";
-  googleUsernameError.textContent = "";
+  resetFormFieldGroup(googleUsernameError, [googleUsername]);
   const user = firebase.auth().currentUser;
   const suggestion = (user && user.displayName) ? user.displayName : "";
   screenLogin.classList.remove("hidden");
@@ -1511,10 +1539,10 @@ function claimGoogleUsername() {
   const user = firebase.auth().currentUser;
   if (!user) { switchAuthTab("signin"); return; }
   const name = googleUsername.value.trim();
-  googleUsernameError.textContent = "";
-  if (!/^[a-zA-Z0-9_. -]{2,24}$/.test(name)) { googleUsernameError.textContent = "Use 2–24 letters, numbers, spaces, _, . or - only."; return; }
+  resetFormFieldGroup(googleUsernameError, [googleUsername]);
+  if (!/^[a-zA-Z0-9_. -]{2,24}$/.test(name)) { showFormFieldError(googleUsernameError, googleUsername, "Use 2–24 letters, numbers, spaces, _, . or - only."); return; }
   const key = keyFor(name);
-  if (RESERVED_USERNAMES.includes(key) || PROTECTED_USERNAMES.includes(key)) { googleUsernameError.textContent = "That username is reserved."; return; }
+  if (RESERVED_USERNAMES.includes(key) || PROTECTED_USERNAMES.includes(key)) { showFormFieldError(googleUsernameError, googleUsername, "That username is reserved."); return; }
   googleUsernameBtn.disabled = true;
   authFlowInProgress = true;
   setupAccount(user, name)
@@ -3000,7 +3028,7 @@ function loadOwnerDiagnostics() {
   DIAG_VALUE_IDS.forEach((id) => { const n = el(id); if (n) n.classList.add("is-pending"); });
   if (ownerDiagStatus) { ownerDiagStatus.hidden = false; ownerDiagStatus.textContent = "Checking live usage…"; }
   ownerTools("diagnostics-summary").then((d) => {
-    diagSet("owner-diag-version", "v129 (" + (d.swNamespace || "betachat-shell-v129") + ")");
+    diagSet("owner-diag-version", "v130 (" + (d.swNamespace || "betachat-shell-v130") + ")");
     diagSet("owner-diag-rules", d.rulesShaExpected ? d.rulesShaExpected.slice(0, 12) + "…" : "—");
     diagSet("owner-diag-backend", d.bundle || "—");
     const c = d.counts || {};
@@ -3458,31 +3486,51 @@ function updateAppBadge(count) {
   } catch (e) { /* not supported here — nothing to do */ }
 }
 
-let pushRegistrationStarted = false;
+const PUSH_CHANNEL_ID = "betachat_messages";
+let pushListenersAttached = false;
+let pushRegistrationActive = false;
+let lastPushToken = "";
+
+function createPushChannel(PushNotifications) {
+  if (!PushNotifications.createChannel) return;
+  PushNotifications.createChannel({
+    id: PUSH_CHANNEL_ID,
+    name: "Messages",
+    description: "New chat messages",
+    importance: 5,
+    visibility: 1,
+    vibration: true,
+  }).catch(() => {});
+}
+
 function registerForPushNotifications() {
   if (!isNativeApp()) return; // website / "Add to Home screen" version has no push token
   const PushNotifications = window.Capacitor.Plugins.PushNotifications;
   if (!PushNotifications) return;
-  if (pushRegistrationStarted) return;  // its listeners are permanent — one registration is all
-  pushRegistrationStarted = true;
+  pushRegistrationActive = true;
 
   PushNotifications.requestPermissions().then((result) => {
     if (result.receive !== "granted") return;
-    PushNotifications.register();
-  });
+    createPushChannel(PushNotifications);
+    return PushNotifications.register();
+  }).catch(() => {});
+
+  if (pushListenersAttached) return;
+  pushListenersAttached = true;
 
   PushNotifications.addListener("registration", (token) => {
-    if (token && token.value) {
-      db.ref("profiles/" + myKey() + "/fcmToken").set(token.value);
-    }
+    if (!pushRegistrationActive || !token || !token.value) return;
+    lastPushToken = token.value;
+    const key = myKey();
+    if (!key) return;
+    db.ref("profiles/" + key + "/fcmToken").set(token.value).catch(() => {});
   });
 
   PushNotifications.addListener("registrationError", () => {
     // Non-fatal — app keeps working without push, just silently skip.
   });
 
-  // Tapping a notification (app already open/backgrounded) jumps straight
-  // to that chat.
+  // Tapping a notification (app already open/backgrounded) jumps straight to that chat.
   PushNotifications.addListener("pushNotificationActionPerformed", (action) => {
     const code = action && action.notification && action.notification.data && action.notification.data.code;
     if (code) openChatWhenReady(code);
@@ -3490,13 +3538,25 @@ function registerForPushNotifications() {
 
   // Cold start: the app was fully closed and the notification tap is what
   // launched it. Ask the plugin for the notification that triggered launch.
-  PushNotifications.getDeliveredNotifications().catch(() => {});
   if (PushNotifications.getLaunchNotification) {
     PushNotifications.getLaunchNotification().then((result) => {
       const code = result && result.notification && result.notification.data && result.notification.data.code;
       if (code) openChatWhenReady(code);
     }).catch(() => {});
   }
+}
+
+function clearPushRegistration() {
+  if (!isNativeApp()) return;
+  pushRegistrationActive = false;
+  const PushNotifications = window.Capacitor.Plugins.PushNotifications;
+  const token = lastPushToken;
+  const key = typeof myKey === "function" ? myKey() : "";
+  lastPushToken = "";
+  if (key && token) db.ref("profiles/" + key + "/fcmToken").remove().catch(() => {});
+  if (!PushNotifications) return;
+  if (PushNotifications.unregister) PushNotifications.unregister().catch(() => {});
+  if (PushNotifications.removeAllDeliveredNotifications) PushNotifications.removeAllDeliveredNotifications().catch(() => {});
 }
 
 // Opens a chat by code once the app/chat-list is actually ready — handles
@@ -3531,6 +3591,7 @@ function triggerPushNotification(code, senderName, text) {
 
 logoutBtn.addEventListener("click", () => {
   hadAuthenticatedSession = false;
+  clearPushRegistration();
   goOffline();
   firebase.auth().signOut();
 });
@@ -4797,6 +4858,25 @@ setInterval(() => { // day rollover while the app stays open (midnight, or the p
 
 // Edit profile: month / day selects
 const profileBirthdayMonth = el("profile-birthday-month"), profileBirthdayDay = el("profile-birthday-day"), profileBirthdayClear = el("profile-birthday-clear");
+[
+  [signinError, [signinUsername, signinPassword]], [forgotError, [forgotUsername]],
+  [googleUsernameError, [googleUsername]], [createError, [createNameInput]],
+  [joinError, [joinCodeInput]], [dmError, [dmUsernameInput]],
+  [friendAddError, [friendAddInput]], [textStoryError, [textStoryInput]],
+  [groupEditError, [groupEditNameInput]], [reportError, [reportReasonInput]],
+  [profileError, [profileNameInput, profileStatusInput, profileBioInput, profileBirthdayMonth, profileBirthdayDay]]
+].forEach(([error, fields]) => fields.forEach((field) => {
+  const clear = () => clearFormFieldError(error, field, fields);
+  field.addEventListener("input", clear);
+  if (field.tagName === "SELECT") field.addEventListener("change", clear);
+}));
+function clearResolvedBirthdayDayError() {
+  if (profileBirthdayDay.getAttribute("aria-invalid") !== "true") return;
+  const month = Number(profileBirthdayMonth.value), day = Number(profileBirthdayDay.value);
+  if (!month || !day || day > daysInMonth(month)) return;
+  clearFormFieldError(profileError, profileBirthdayDay, [profileNameInput, profileStatusInput, profileBioInput, profileBirthdayMonth, profileBirthdayDay]);
+}
+profileBirthdayMonth.addEventListener("change", clearResolvedBirthdayDayError);
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 function fillBirthdaySelects(value) {
   if (!profileBirthdayMonth || !profileBirthdayDay) return;
@@ -4907,7 +4987,7 @@ function notifyNewMessage(g) {
 let pendingAvatarChange = null; // null = no change, "" = remove photo, dataURL string = new photo
 
 function openProfileModal() {
-  profileError.textContent = "";
+  resetFormFieldGroup(profileError, [profileNameInput, profileStatusInput, profileBioInput, profileBirthdayMonth, profileBirthdayDay]);
   pendingAvatarChange = null;
   const p = profileFor(myKey(), username);
   profileNameInput.value = p.name;
@@ -5017,6 +5097,11 @@ if (partnerClearBtn) partnerClearBtn.addEventListener("click", () => {
   }).finally(() => { partnerClearBtn.disabled = false; });
 });
 avatarMe.addEventListener("click", openProfileModal);
+avatarMe.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  event.preventDefault();
+  openProfileModal();
+});
 editProfileBtn.addEventListener("click", openProfileModal);
 profileCancelBtn.addEventListener("click", closeProfileModal);
 profileCloseTopBtn.addEventListener("click", closeProfileModal);
@@ -5090,15 +5175,18 @@ profileSaveBtn.addEventListener("click", () => {
   const newName = profileNameInput.value.trim();
   const newStatus = profileStatusInput.value.trim();
   const newBio = profileBioInput.value.trim();
-  profileError.textContent = "";
-  if (!newName) { profileError.textContent = "Enter a display name."; return; }
-  if (newName.length > 40) { profileError.textContent = "Keep it under 40 characters."; return; }
-  if (newStatus.length > 60) { profileError.textContent = "Keep your status under 60 characters."; return; }
-  if (newBio.length > 150) { profileError.textContent = "Keep your bio under 150 characters."; return; }
+  resetFormFieldGroup(profileError, [profileNameInput, profileStatusInput, profileBioInput, profileBirthdayMonth, profileBirthdayDay]);
+  if (!newName) { showFormFieldError(profileError, profileNameInput, "Enter a display name."); return; }
+  if (newName.length > 40) { showFormFieldError(profileError, profileNameInput, "Keep it under 40 characters."); return; }
+  if (newStatus.length > 60) { showFormFieldError(profileError, profileStatusInput, "Keep your status under 60 characters."); return; }
+  if (newBio.length > 150) { showFormFieldError(profileError, profileBioInput, "Keep your bio under 150 characters."); return; }
 
   const bm = profileBirthdayMonth.value, bd = profileBirthdayDay.value;
-  if ((bm && !bd) || (!bm && bd)) { profileError.textContent = "Pick both the month and the day of your birthday (or clear both)."; return; }
-  if (bm && bd && Number(bd) > daysInMonth(Number(bm))) { profileError.textContent = "That month doesn't have that many days."; return; }
+  if ((bm && !bd) || (!bm && bd)) {
+    showFormFieldError(profileError, bm ? profileBirthdayDay : profileBirthdayMonth, "Pick both the month and the day of your birthday (or clear both).");
+    return;
+  }
+  if (bm && bd && Number(bd) > daysInMonth(Number(bm))) { showFormFieldError(profileError, profileBirthdayDay, "That month doesn't have that many days."); return; }
 
   const updates = { name: newName, status: newStatus, bio: newBio, hideLastSeen: !!lastSeenPrivacyToggle.checked, birthday: bm && bd ? bm + "-" + bd : null };
   const previousAvatar = (profilesCache[myKey()] || {}).avatar;
@@ -5698,9 +5786,9 @@ tabDm.addEventListener("click", () => switchTab("dm"));
 tabFriends.addEventListener("click", () => { modalBackdrop.classList.add("hidden"); friendsBtn.click(); });
 
 function switchTab(mode) {
-  createError.textContent = "";
-  joinError.textContent = "";
-  dmError.textContent = "";
+  resetFormFieldGroup(createError, [createNameInput]);
+  resetFormFieldGroup(joinError, [joinCodeInput]);
+  resetFormFieldGroup(dmError, [dmUsernameInput]);
   tabCreate.classList.toggle("active", mode === "create");
   tabJoin.classList.toggle("active", mode === "join");
   tabDm.classList.toggle("active", mode === "dm");
@@ -5711,7 +5799,8 @@ function switchTab(mode) {
 
 createBtn.addEventListener("click", () => {
   const name = createNameInput.value.trim();
-  if (!name) { createError.textContent = "Name your chat."; return; }
+  clearFormFieldError(createError, createNameInput);
+  if (!name) { showFormFieldError(createError, createNameInput, "Name your chat."); return; }
   const code = genCode();
   const group = {
     name,
@@ -5736,7 +5825,8 @@ createBtn.addEventListener("click", () => {
 
 joinBtn.addEventListener("click", () => {
   const code = joinCodeInput.value.trim().toUpperCase();
-  if (!code) { joinError.textContent = "Enter an invite code."; return; }
+  clearFormFieldError(joinError, joinCodeInput);
+  if (!code) { showFormFieldError(joinError, joinCodeInput, "Enter an invite code."); return; }
   joinBtn.disabled = true;
   db.ref("groups/" + code).once("value").then((snap) => {
     if (!snap.exists()) { joinError.textContent = "No chat found with that code."; joinBtn.disabled = false; return; }
@@ -5768,8 +5858,9 @@ joinBtn.addEventListener("click", () => {
 dmBtn.addEventListener("click", () => {
   const target = dmUsernameInput.value.trim();
   dmError.textContent = "";
-  if (!target) { dmError.textContent = "Enter a username."; return; }
-  if (target.toLowerCase() === username.toLowerCase()) { dmError.textContent = "That's you."; return; }
+  clearFormFieldError(dmError, dmUsernameInput);
+  if (!target) { showFormFieldError(dmError, dmUsernameInput, "Enter a username."); return; }
+  if (target.toLowerCase() === username.toLowerCase()) { showFormFieldError(dmError, dmUsernameInput, "That's you."); return; }
 
   const targetKey = keyFor(target);
   db.ref("usernames/" + targetKey).once("value").then((snap) => {
@@ -6807,8 +6898,8 @@ function friendWriteFail(what, err) {
 function sendFriendRequest() {
   const target = friendAddInput.value.trim();
   friendAddError.textContent = "";
-  if (!target) { friendAddError.textContent = "Enter a username."; showToast("Type a username first.", "error"); return Promise.resolve(false); }
-  if (target.toLowerCase() === username.toLowerCase()) { friendAddError.textContent = "That's you."; showToast("That's you 🙂", "error"); return Promise.resolve(false); }
+  if (!target) { showFormFieldError(friendAddError, friendAddInput, "Enter a username."); showToast("Type a username first.", "error"); return Promise.resolve(false); }
+  if (target.toLowerCase() === username.toLowerCase()) { showFormFieldError(friendAddError, friendAddInput, "That's you."); showToast("That's you 🙂", "error"); return Promise.resolve(false); }
   const targetKey = keyFor(target);
 
   if (friendsCache[targetKey]) { friendAddError.textContent = "You're already friends."; showToast("You're already friends.", "error"); return Promise.resolve(false); }
@@ -7190,8 +7281,8 @@ function applyTextStoryBg() {
 textStoryPostBtn.addEventListener("click", () => {
   const text = textStoryInput.value.trim();
   textStoryError.textContent = "";
-  if (!text) { textStoryError.textContent = "Write something first."; return; }
-  if (text.length > 180) { textStoryError.textContent = "Keep it under 180 characters."; return; }
+  if (!text) { showFormFieldError(textStoryError, textStoryInput, "Write something first."); return; }
+  if (text.length > 180) { showFormFieldError(textStoryError, textStoryInput, "Keep it under 180 characters."); return; }
   modalTextStoryBackdrop.classList.add("hidden");
   postStory({ type: "text", text, bg: pendingStoryBgIndex });
 });
@@ -7518,7 +7609,7 @@ function openProfileView(key, fallbackName) {
 }
 function closeReportModal(){reportBackdrop.classList.add("hidden");}
 reportCloseBtn.addEventListener("click",closeReportModal);reportBackdrop.addEventListener("click",e=>{if(e.target===reportBackdrop)closeReportModal();});
-reportSendBtn.addEventListener("click",()=>{const reason=reportReasonInput.value.trim(),key=reportBackdrop.dataset.key,name=reportBackdrop.dataset.name;if(!reason){reportError.textContent="Please add a reason.";return;}reportSendBtn.disabled=true;db.ref("reports").push({reporterKey:myKey(),reporterName:username,targetKey:key,targetName:name,reason:reason.slice(0,300),ts:Date.now(),status:"open"}).then(()=>{closeReportModal();showToast("Report sent to moderators.","success");}).catch(()=>{reportError.textContent="Couldn’t send your report. Try again.";}).finally(()=>reportSendBtn.disabled=false);});
+reportSendBtn.addEventListener("click",()=>{const reason=reportReasonInput.value.trim(),key=reportBackdrop.dataset.key,name=reportBackdrop.dataset.name;if(!reason){showFormFieldError(reportError,reportReasonInput,"Please add a reason.");return;}reportSendBtn.disabled=true;db.ref("reports").push({reporterKey:myKey(),reporterName:username,targetKey:key,targetName:name,reason:reason.slice(0,300),ts:Date.now(),status:"open"}).then(()=>{closeReportModal();showToast("Report sent to moderators.","success");}).catch(()=>{reportError.textContent="Couldn’t send your report. Try again.";}).finally(()=>reportSendBtn.disabled=false);});
 
 profileviewCloseBtn.addEventListener("click", () => modalProfileViewBackdrop.classList.add("hidden"));
 
@@ -8241,7 +8332,7 @@ groupEditBtn.addEventListener("click", () => {
 });
 function closeGroupEdit(){groupEditBackdrop.classList.add("hidden");}
 groupEditCloseBtn.addEventListener("click",closeGroupEdit);groupEditBackdrop.addEventListener("click",e=>{if(e.target===groupEditBackdrop)closeGroupEdit();});
-groupEditSaveBtn.addEventListener("click",()=>{const g=currentGroupsCache[activeChatCode];const name=groupEditNameInput.value.trim();if(!g||!name){groupEditError.textContent="Enter a group name.";return;}if(!isGroupAdmin(g,myKey())&&!isSiteAdmin()){groupEditError.textContent="Only a group admin can edit these details.";return;}groupEditSaveBtn.disabled=true;db.ref("groups/"+activeChatCode).update({name:name.slice(0,40),description:groupEditDescriptionInput.value.trim().slice(0,140)}).then(()=>{closeGroupEdit();showToast("Group details saved","success");}).catch(()=>{groupEditError.textContent="Couldn’t save group details.";}).finally(()=>groupEditSaveBtn.disabled=false);});
+groupEditSaveBtn.addEventListener("click",()=>{const g=currentGroupsCache[activeChatCode];const name=groupEditNameInput.value.trim();if(!g||!name){showFormFieldError(groupEditError,groupEditNameInput,"Enter a group name.");return;}if(!isGroupAdmin(g,myKey())&&!isSiteAdmin()){groupEditError.textContent="Only a group admin can edit these details.";return;}groupEditSaveBtn.disabled=true;db.ref("groups/"+activeChatCode).update({name:name.slice(0,40),description:groupEditDescriptionInput.value.trim().slice(0,140)}).then(()=>{closeGroupEdit();showToast("Group details saved","success");}).catch(()=>{groupEditError.textContent="Couldn’t save group details.";}).finally(()=>groupEditSaveBtn.disabled=false);});
 // ---------- v95: group delete (group admins + owner only; never DMs/broadcasts) ----------
 const groupDeleteBtn = el("groupedit-delete-btn");
 function syncGroupDeleteBtn() {
@@ -9761,7 +9852,7 @@ function addPollOptionRow() {
   const row = document.createElement("div");
   row.className = "poll-option-row";
   const n = pollOptionsList.children.length + 1;
-  row.innerHTML = `<input class="input poll-option-input" placeholder="Option ${n}" maxlength="100" /><button type="button" class="icon-btn poll-option-remove" aria-label="Remove option">✕</button>`;
+  row.innerHTML = `<input class="input poll-option-input" aria-label="Option ${n}" aria-describedby="poll-error" placeholder="Option ${n}" maxlength="100" /><button type="button" class="icon-btn poll-option-remove" aria-label="Remove option">✕</button>`;
   row.querySelector(".poll-option-remove").addEventListener("click", () => {
     if (pollOptionsList.children.length <= 2) return; // always at least 2 options
     row.remove();

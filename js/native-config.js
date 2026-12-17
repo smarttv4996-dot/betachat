@@ -18,4 +18,4 @@
 
 window.BC_CONFIG = window.BC_CONFIG || {};
 window.BC_CONFIG.apiBase = "https://betachat.pages.dev/api";
-window.BC_CONFIG.pushEnabled = false;
+window.BC_CONFIG.pushEnabled = true;

@@ -25,11 +25,11 @@ assert.match(css, /#screen-login \.signup-field input\[aria-invalid="true"\] \{ 
 assert.match(css, /#screen-login\.screen\.centered \{ position: relative; overflow-x: hidden; overflow-y: auto; \}/, "auth screen can scroll vertically when the signup form is taller than the viewport");
 assert.match(app, /function showSignupFieldError\(field, message\) \{[\s\S]*?field\.setAttribute\("aria-invalid", "true"\);\s*field\.focus\(\);/, "invalid submissions identify and focus the field to correct");
 assert.match(app, /signupBtn\.textContent = "Creating account…"/, "account creation exposes its pending state");
-// Version bump discipline without a version literal: the assertions read the version
-// from package.json, so a bump can never leave the diagnostics or the cache namespace
-// stale.
+// Version bump discipline without a version literal: package, README, diagnostics,
+// and the service-worker cache must move together.
 const webVersion = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version;
 const majorVersion = String(webVersion).split(".")[0];
+assert.match(fs.readFileSync(path.join(root, "README.md"), "utf8"), new RegExp(`\\*\\*Source snapshot\\*\\* \\| v${majorVersion} ·`), `README identifies the current source version (v${majorVersion})`);
 assert.match(app, new RegExp(`v${majorVersion} \\(" \\+ \\(d\\.swNamespace \\|\\| "betachat-shell-v${majorVersion}"\\) \\+ "\\)`), `owner diagnostics identify the current build (v${majorVersion})`);
 assert.match(fs.readFileSync(path.join(root, "sw.js"), "utf8"), new RegExp(`const CACHE_NAME = "betachat-shell-v${majorVersion}";`), `service worker installs the shell cache namespace for v${majorVersion}`);
 

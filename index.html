@@ -93,21 +93,21 @@
       <div id="auth-pane-signin">
         <div class="input-icon-field">
           <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>
-          <input id="signin-username" class="input" placeholder="Username or email" aria-label="Username or email" maxlength="320" autocomplete="username" />
+          <input id="signin-username" class="input" placeholder="Username or email" aria-label="Username or email" maxlength="320" autocomplete="username" aria-describedby="signin-error" />
         </div>
         <div class="password-field input-icon-field">
           <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-          <input id="signin-password" class="input" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" /><button type="button" class="password-toggle" data-password-target="signin-password" aria-label="Show password">Show</button>
+          <input id="signin-password" class="input" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" aria-describedby="signin-error" /><button type="button" class="password-toggle" data-password-target="signin-password" aria-label="Show password">Show</button>
         </div>
-        <div id="signin-error" class="error"></div>
+        <div id="signin-error" class="error" role="alert" aria-live="polite"></div>
         <button id="signin-btn" class="button full">Sign in</button>
         <div class="forgot-password-link"><a href="#" id="forgot-password-link">Forgot password?</a></div>
       </div>
 
       <div id="auth-pane-forgot" class="hidden">
         <div class="subtitle" style="margin-top:0;">Enter your username — we'll email a reset link to the address you signed up with.</div>
-        <input id="forgot-username" class="input" placeholder="Username" aria-label="Username" maxlength="24" autocomplete="username" />
-        <div id="forgot-error" class="error"></div>
+        <input id="forgot-username" class="input" placeholder="Username" aria-label="Username" maxlength="24" autocomplete="username" aria-describedby="forgot-error" />
+        <div id="forgot-error" class="error" role="alert" aria-live="polite"></div>
         <div id="forgot-success" class="success hidden">Reset link sent — check your email (and spam folder).</div>
         <button id="forgot-btn" class="button full">Send reset link</button>
         <div class="forgot-password-link"><a href="#" id="back-to-signin-link">Back to sign in</a></div>
@@ -145,8 +145,8 @@
       <!-- Shown once, right after a brand-new Google account signs in, so it can claim a username -->
       <div id="auth-pane-google-username" class="hidden">
         <div class="subtitle" style="margin-top:0;">Pick a fresh username to finish setup. For an existing name with a missing mapping, ask an Admin for repair.</div>
-        <input id="google-username" class="input" placeholder="Username (2–24 characters; _, . and - allowed)" maxlength="24" autocomplete="username" />
-        <div id="google-username-error" class="error"></div>
+        <input id="google-username" class="input" aria-label="Username" placeholder="Username (2–24 characters; _, . and - allowed)" maxlength="24" autocomplete="username" aria-describedby="google-username-error" />
+        <div id="google-username-error" class="error" role="alert" aria-live="polite"></div>
         <button id="google-username-btn" class="button full">Continue</button>
         <div class="forgot-password-link"><a href="#" id="google-username-cancel-link">Use a different account</a></div>
       </div>
@@ -162,7 +162,7 @@
           <div class="title">BetaChat</div>
           <div class="sidebar-topbar-actions">
             <button id="sidebar-search-btn" class="icon-btn" title="Search" aria-label="Search conversations" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
-            <div id="avatar-me" class="avatar small clickable" title="Edit profile"></div>
+            <div id="avatar-me" class="avatar small clickable" role="button" tabindex="0" aria-label="Edit profile" title="Edit profile"></div>
             <button id="sidebar-menu-btn" class="icon-btn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
           </div>
         </div>
@@ -172,13 +172,13 @@
         <span aria-hidden="true">⌕</span><input id="chat-list-search" type="search" placeholder="Search conversations" aria-label="Search conversations" autocomplete="off" /><button id="chat-list-search-clear" class="chat-search-clear hidden" aria-label="Clear conversation search">×</button>
       </div>
       <div id="chat-filters" class="chat-filters" role="tablist" aria-label="Filter conversations">
-        <button class="chip active" role="tab" data-filter="all" aria-selected="true">All</button>
-        <button class="chip" role="tab" data-filter="dm" aria-selected="false">Chats</button>
-        <button class="chip" role="tab" data-filter="group" aria-selected="false">Groups</button>
-        <button class="chip" role="tab" data-filter="unread" aria-selected="false">Unread<span id="unread-chip-count" class="chip-count" hidden></span></button>
-        <button class="chip" role="tab" data-filter="stories" aria-selected="false">Stories</button>
+        <button type="button" class="chip active" id="chat-filter-all" role="tab" data-filter="all" aria-controls="chat-list" aria-selected="true" tabindex="0">All</button>
+        <button type="button" class="chip" id="chat-filter-dm" role="tab" data-filter="dm" aria-controls="chat-list" aria-selected="false" tabindex="-1">Chats</button>
+        <button type="button" class="chip" id="chat-filter-group" role="tab" data-filter="group" aria-controls="chat-list" aria-selected="false" tabindex="-1">Groups</button>
+        <button type="button" class="chip" id="chat-filter-unread" role="tab" data-filter="unread" aria-controls="chat-list" aria-selected="false" tabindex="-1">Unread<span id="unread-chip-count" class="chip-count" hidden></span></button>
+        <button type="button" class="chip" id="chat-filter-stories" role="tab" data-filter="stories" aria-controls="stories-bar" aria-selected="false" tabindex="-1">Stories</button>
       </div>
-      <div id="stories-bar" class="stories-bar"></div>
+        <div id="stories-bar" class="stories-bar" role="region" aria-label="Stories"></div>
       <input id="story-photo-input" type="file" accept="image/*" class="hidden" />
       <div class="sidebar-new">
         <button id="new-chat-btn" class="button full">+ New chat</button>
@@ -189,7 +189,7 @@
       <div id="birthday-week" class="birthday-week hidden"></div>
       <div id="install-banner" class="install-banner hidden" aria-live="polite"></div>
       <div class="chat-list-heading"><span>Recent chats</span><span id="chat-list-count"></span></div>
-      <div id="chat-list" class="chat-list"></div>
+      <div id="chat-list" class="chat-list" role="tabpanel" aria-labelledby="chat-filter-all" tabindex="0"></div>
       <div id="chat-filter-empty" class="chat-filter-empty hidden"></div>
     </div>
 
@@ -218,7 +218,7 @@
         <!-- hidden inputs still used by the settings panel actions below -->
         <input id="group-photo-input" type="file" accept="image/*" class="hidden" />
         <div id="search-bar" class="search-bar hidden">
-          <input id="search-input" class="input" placeholder="Search messages…" />
+          <input id="search-input" class="input" aria-label="Search messages" placeholder="Search messages…" />
           <button id="search-close-btn" class="icon-btn" title="Close search">✕</button>
           <div class="search-filters">
             <label class="search-filter-chip"><input type="checkbox" id="search-media-only" /> Media/files only</label>
@@ -469,7 +469,7 @@
 
   <!-- NEW CHAT MODAL -->
   <div id="modal-backdrop" class="modal-backdrop hidden">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-label="New chat">
       <div class="modal-tabs">
         <button id="tab-create" class="tab-btn active">Create</button>
         <button id="tab-join" class="tab-btn">Join with code</button>
@@ -477,19 +477,19 @@
         <button id="tab-friends" class="tab-btn">Friends</button>
       </div>
       <div id="pane-create">
-        <input id="create-name-input" class="input" placeholder="Chat name (e.g. Study group)" maxlength="40" />
-        <input id="create-description-input" class="input" placeholder="Group description (optional)" maxlength="140" />
-        <div id="create-error" class="error"></div>
+        <input id="create-name-input" class="input" aria-label="Chat name" placeholder="Chat name (e.g. Study group)" maxlength="40" aria-describedby="create-error" />
+        <input id="create-description-input" class="input" aria-label="Group description (optional)" placeholder="Group description (optional)" maxlength="140" />
+        <div id="create-error" class="error" role="alert" aria-live="polite"></div>
         <button id="create-btn" class="button full">Create chat</button>
       </div>
       <div id="pane-join" class="hidden">
-        <input id="join-code-input" class="input upper code-mono" placeholder="Invite code" maxlength="8" />
-        <div id="join-error" class="error"></div>
+        <input id="join-code-input" class="input upper code-mono" aria-label="Invite code" placeholder="Invite code" maxlength="8" aria-describedby="join-error" />
+        <div id="join-error" class="error" role="alert" aria-live="polite"></div>
         <button id="join-btn" class="button full">Join chat</button>
       </div>
       <div id="pane-dm" class="hidden">
-        <input id="dm-username-input" class="input" placeholder="Their username" maxlength="24" />
-        <div id="dm-error" class="error"></div>
+        <input id="dm-username-input" class="input" aria-label="Their username" placeholder="Their username" maxlength="24" aria-describedby="dm-error" />
+        <div id="dm-error" class="error" role="alert" aria-live="polite"></div>
         <button id="dm-btn" class="button full">Start chat</button>
       </div>
       <div class="modal-gap"></div>
@@ -511,14 +511,14 @@
   <div id="modal-poll-backdrop" class="modal-backdrop hidden">
     <div class="modal poll-create-modal">
       <div class="modal-header"><div class="modal-title">Create a poll</div><button id="poll-close-btn" class="icon-btn" aria-label="Close">✕</button></div>
-      <input id="poll-question-input" class="input" placeholder="Ask a question" maxlength="200" />
+      <input id="poll-question-input" class="input" aria-label="Poll question" aria-describedby="poll-error" placeholder="Ask a question" maxlength="200" />
       <div id="poll-options-list" class="poll-options-list">
-        <div class="poll-option-row"><input class="input poll-option-input" placeholder="Option 1" maxlength="100" /><button type="button" class="icon-btn poll-option-remove hidden" aria-label="Remove option">✕</button></div>
-        <div class="poll-option-row"><input class="input poll-option-input" placeholder="Option 2" maxlength="100" /><button type="button" class="icon-btn poll-option-remove hidden" aria-label="Remove option">✕</button></div>
+        <div class="poll-option-row"><input class="input poll-option-input" aria-label="Option 1" aria-describedby="poll-error" placeholder="Option 1" maxlength="100" /><button type="button" class="icon-btn poll-option-remove hidden" aria-label="Remove option">✕</button></div>
+        <div class="poll-option-row"><input class="input poll-option-input" aria-label="Option 2" aria-describedby="poll-error" placeholder="Option 2" maxlength="100" /><button type="button" class="icon-btn poll-option-remove hidden" aria-label="Remove option">✕</button></div>
       </div>
       <button id="poll-add-option-btn" type="button" class="button ghost small">+ Add option</button>
       <label class="poll-multi-label"><input id="poll-multi-checkbox" type="checkbox" /> Allow choosing multiple answers</label>
-      <div id="poll-error" class="form-error hidden"></div>
+      <div id="poll-error" class="form-error hidden" role="alert" aria-live="polite"></div>
       <div class="modal-gap"></div><button id="poll-create-btn" class="button full">Create poll</button>
     </div>
   </div>
@@ -596,9 +596,9 @@
   <!-- EDIT GROUP MODAL -->
   <div id="modal-groupedit-backdrop" class="modal-backdrop hidden"><div class="modal">
     <div class="modal-header"><div class="modal-title">Edit group details</div><button id="groupedit-close-btn" class="icon-btn" aria-label="Close">✕</button></div>
-    <input id="groupedit-name-input" class="input" maxlength="40" placeholder="Group name" />
-    <textarea id="groupedit-description-input" class="input textarea" maxlength="140" rows="3" placeholder="Group description (optional)"></textarea>
-    <div id="groupedit-error" class="error"></div><button id="groupedit-save-btn" class="button full">Save changes</button>
+    <input id="groupedit-name-input" class="input" aria-label="Group name" aria-describedby="groupedit-error" maxlength="40" placeholder="Group name" />
+    <textarea id="groupedit-description-input" class="input textarea" aria-label="Group description (optional)" aria-describedby="groupedit-error" maxlength="140" rows="3" placeholder="Group description (optional)"></textarea>
+    <div id="groupedit-error" class="error" role="alert" aria-live="polite"></div><button id="groupedit-save-btn" class="button full">Save changes</button>
     <div class="group-delete-block"><button id="groupedit-delete-btn" class="button full danger-button">🗑 Delete group</button><div class="bday-admin-hint">Group admins and the owner can permanently delete this group and its whole message history for every member.</div></div>
   </div></div>
 
@@ -611,7 +611,7 @@
   <!-- REPORT USER MODAL -->
   <div id="modal-report-backdrop" class="modal-backdrop hidden"><div class="modal">
     <div class="modal-header"><div class="modal-title">Report user</div><button id="report-close-btn" class="icon-btn" aria-label="Close">✕</button></div>
-    <div id="report-user-label" class="report-user-label"></div><textarea id="report-reason-input" class="input textarea" maxlength="300" rows="4" placeholder="Tell us what happened…"></textarea><div id="report-error" class="error"></div><button id="report-send-btn" class="button full">Send report</button>
+    <div id="report-user-label" class="report-user-label"></div><textarea id="report-reason-input" class="input textarea" aria-label="Reason for reporting" aria-describedby="report-error" maxlength="300" rows="4" placeholder="Tell us what happened…"></textarea><div id="report-error" class="error" role="alert" aria-live="polite"></div><button id="report-send-btn" class="button full">Send report</button>
   </div></div>
 
   <!-- EDIT PROFILE MODAL -->
@@ -628,32 +628,32 @@
         </div>
       </div>
       <div class="profile-field-label">Display name</div>
-      <input id="profile-name-input" class="input" placeholder="Display name" maxlength="40" />
+      <input id="profile-name-input" class="input" aria-label="Display name" aria-describedby="profile-error" placeholder="Display name" maxlength="40" />
       <div class="profile-username-lock"><span>Username</span><strong id="profile-username-locked">@username</strong><small>Used for sign in and can’t be changed.</small></div>
       <div class="modal-gap-sm"></div>
-      <input id="profile-status-input" class="input" placeholder="Status (optional) — e.g. busy, at the gym" maxlength="60" />
+      <input id="profile-status-input" class="input" aria-label="Status (optional)" aria-describedby="profile-error" placeholder="Status (optional) — e.g. busy, at the gym" maxlength="60" />
       <div class="modal-gap-sm"></div>
-      <textarea id="profile-bio-input" class="input textarea" placeholder="Bio (optional) — a short line about you" maxlength="150" rows="3"></textarea>
+      <textarea id="profile-bio-input" class="input textarea" aria-label="Bio (optional)" aria-describedby="profile-error" placeholder="Bio (optional) — a short line about you" maxlength="150" rows="3"></textarea>
       <div class="modal-gap-sm"></div>
       <div class="profile-field-label">Birthday (optional)</div>
       <div class="birthday-field">
-        <select id="profile-birthday-month" class="input" aria-label="Birthday month"><option value="">Month</option></select>
-        <select id="profile-birthday-day" class="input" aria-label="Birthday day"><option value="">Day</option></select>
+        <select id="profile-birthday-month" class="input" aria-label="Birthday month" aria-describedby="profile-error"><option value="">Month</option></select>
+        <select id="profile-birthday-day" class="input" aria-label="Birthday day" aria-describedby="profile-error"><option value="">Day</option></select>
         <button type="button" id="profile-birthday-clear" class="link-btn">Clear</button>
       </div>
       <div class="profile-hint birthday-hint">On your birthday the 🎂 theme switches on for you, BetaChat Bot sends you a wish and your friends get a little nudge. We never ask for the year.</div>
       <div class="partner-section hidden">
         <div class="profile-field-label">💗 Sweetheart — your wife</div>
         <div class="partner-field">
-          <input id="partner-username-input" class="input" placeholder="Her username" maxlength="40" autocomplete="off" />
+          <input id="partner-username-input" class="input" aria-label="Her username" aria-describedby="partner-error" placeholder="Her username" maxlength="40" autocomplete="off" />
           <button type="button" id="partner-link-btn" class="button small">Save</button>
           <button type="button" id="partner-clear-btn" class="link-btn hidden">Remove</button>
         </div>
         <div id="partner-current" class="partner-current hidden"></div>
         <div id="partner-hint" class="profile-hint">Only you can do this. Her name then carries a small 💗 with your name beside it, and the Love theme starts for her automatically the first time she opens BetaChat.</div>
-        <div id="partner-error" class="error"></div>
+        <div id="partner-error" class="error" role="alert" aria-live="polite"></div>
       </div>
-      <div id="profile-error" class="error"></div>
+      <div id="profile-error" class="error" role="status" aria-live="polite"></div>
       <div class="profile-hint">Your username for signing in doesn't change — this is just the name and photo others see.</div>
       <div class="app-lock-row privacy-row">
         <div><div class="app-lock-title">Last seen privacy</div><div class="app-lock-subtitle">Only friends and owners can see when you were last active</div></div>
@@ -734,10 +734,10 @@
     <div class="modal">
       <div class="modal-title">Friends</div>
       <div class="friend-add-row">
-        <input id="friend-add-input" class="input" placeholder="Add by username" />
+        <input id="friend-add-input" class="input" aria-label="Add friend by username" aria-describedby="friend-add-error" placeholder="Add by username" />
         <button id="friend-add-btn" class="button">Send</button>
       </div>
-      <div id="friend-add-error" class="error"></div>
+      <div id="friend-add-error" class="error" role="alert" aria-live="polite"></div>
       <div class="modal-tabs">
         <button id="friends-tab-requests" class="tab-btn active">Requests</button>
         <button id="friends-tab-list" class="tab-btn">Friends</button>
@@ -773,10 +773,10 @@
     <div class="modal">
       <div class="modal-title">Text story</div>
       <div id="textstory-preview" class="textstory-preview" data-bg="0">
-        <textarea id="textstory-input" class="textstory-input" maxlength="180" placeholder="Say something…"></textarea>
+        <textarea id="textstory-input" class="textstory-input" aria-label="Story text" aria-describedby="textstory-error" maxlength="180" placeholder="Say something…"></textarea>
       </div>
       <div id="textstory-colors" class="textstory-colors"></div>
-      <div id="textstory-error" class="error"></div>
+      <div id="textstory-error" class="error" role="alert" aria-live="polite"></div>
       <div class="modal-gap"></div>
       <button id="textstory-post-btn" class="button full">Share to story</button>
       <button id="textstory-cancel-btn" class="button full ghost">Cancel</button>
@@ -864,7 +864,7 @@
       <div id="delete-user-step1">
         <div id="delete-user-banner" class="du-banner danger"></div>
         <ul id="delete-user-target" class="du-target"></ul>
-        <div class="input-error" id="delete-user-identity-error"></div>
+        <div class="input-error" id="delete-user-identity-error" role="alert" aria-live="polite"></div>
         <hr class="modal-divider" />
         <div class="du-reason">
           <label class="du-reason-label" for="delete-user-reason">Reason for this action: (saved in the owner audit log)</label>
@@ -878,9 +878,9 @@
             <option value="test">Test account</option>
             <option value="other">Other (please specify)</option>
           </select>
-          <input id="delete-user-reason-other" class="input hidden" maxlength="140" placeholder="Add a short explanation (required)" />
+          <input id="delete-user-reason-other" class="input hidden" aria-label="Explanation for deletion" maxlength="140" placeholder="Add a short explanation (required)" />
         </div>
-        <div class="input-error" id="delete-user-step1-error"></div>
+        <div class="input-error" id="delete-user-step1-error" role="alert" aria-live="polite"></div>
         <div class="du-actions">
           <button id="delete-user-step1-cancel" class="button ghost">Cancel</button>
           <span class="spacer"></span>
@@ -890,7 +890,7 @@
 
       <div id="delete-user-step2" class="hidden">
         <div id="delete-user-step2-box" class="du-banner danger"></div>
-        <input id="delete-user-confirm-input" class="input du-confirm-input" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        <input id="delete-user-confirm-input" class="input du-confirm-input" aria-label="Confirm username to delete" aria-describedby="delete-user-confirm-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" />
         <div class="du-hint" id="delete-user-confirm-hint"></div>
         <div class="du-actions">
           <button id="delete-user-step2-cancel" class="button ghost">Cancel</button>
@@ -901,7 +901,7 @@
 
       <div id="delete-user-step3" class="hidden">
         <div id="delete-user-summary" class="du-summary"></div>
-        <div class="input-error" id="delete-user-step3-error"></div>
+        <div class="input-error" id="delete-user-step3-error" role="alert" aria-live="polite"></div>
         <div class="du-actions">
           <button id="delete-user-step3-cancel" class="button ghost">CANCEL</button>
           <span class="spacer"></span>
@@ -1103,7 +1103,7 @@
           <div class="bday-admin owner-card">
             <div class="audit-head"><span>📣 Broadcast</span><span class="bday-admin-summary">Everyone, right now</span></div>
             <div class="bday-admin-hint">Drops one message into every user's chat and every user sees it. It can't be dismissed — use it for things people need to keep.</div>
-            <div class="broadcast-row"><input id="broadcast-input" class="input" maxlength="500" placeholder="Write an announcement for everyone…" /><button id="broadcast-btn" class="button">Broadcast</button></div>
+            <div class="broadcast-row"><input id="broadcast-input" class="input" aria-label="Broadcast announcement" maxlength="500" placeholder="Write an announcement for everyone…" /><button id="broadcast-btn" class="button">Broadcast</button></div>
             <div class="broadcast-schedule-row">
               <input id="broadcast-note-input" class="input" maxlength="80" placeholder="Note for yourself (optional) — e.g. Eid greeting. Only you see this." aria-label="Private note for this scheduled announcement" />
               <input id="broadcast-schedule-input" type="datetime-local" class="input" aria-label="Date and time to send the announcement" />
@@ -1121,7 +1121,7 @@
           <div id="announcement-admin" class="bday-admin media-admin owner-card">
             <div class="audit-head"><span>📣 Pinned announcement banner</span><span id="announcement-admin-summary" class="bday-admin-summary">Not showing</span></div>
             <div class="bday-admin-hint">A short notice pinned to the top of everyone's chat list until they dismiss it (or you clear it) — good for "we'll be down for 10 minutes tonight" type notices. This is different from “Broadcast” above, which sends a one-off message into everyone's chats instead.</div>
-            <textarea id="announcement-input" class="input announcement-textarea" maxlength="200" rows="2" placeholder="e.g. BetaChat will be down for 10 minutes tonight at 11pm for an update."></textarea>
+            <textarea id="announcement-input" class="input announcement-textarea" aria-label="Pinned announcement" maxlength="200" rows="2" placeholder="e.g. BetaChat will be down for 10 minutes tonight at 11pm for an update."></textarea>
             <div class="announcement-admin-actions">
               <button type="button" id="announcement-save-btn" class="button">Save &amp; show</button>
               <button type="button" id="announcement-clear-btn" class="button ghost" disabled>Clear banner</button>
@@ -1141,7 +1141,7 @@
             </div>
             <div id="bday-selected-wrap" class="bday-selected-wrap hidden">
               <div id="bday-chips" class="bday-chips"></div>
-              <div class="bday-add-row"><input id="bday-add-input" class="input" list="bday-user-options" maxlength="40" autocomplete="off" placeholder="Type a username…" /><button type="button" id="bday-add-btn" class="button">Add</button></div>
+              <div class="bday-add-row"><input id="bday-add-input" class="input" aria-label="Birthday recipient username" list="bday-user-options" maxlength="40" autocomplete="off" placeholder="Type a username…" /><button type="button" id="bday-add-btn" class="button">Add</button></div>
               <datalist id="bday-user-options"></datalist>
             </div>
             <label class="bday-optout"><input type="checkbox" id="bday-allow-optout" /> <span>Let users switch it off for themselves</span></label>
@@ -1172,7 +1172,7 @@
             </div>
             <div id="festive-selected-wrap" class="bday-selected-wrap hidden">
               <div id="festive-chips" class="bday-chips"></div>
-              <div class="bday-add-row"><input id="festive-add-input" class="input" list="festive-user-options" maxlength="40" autocomplete="off" placeholder="Type a username…" /><button type="button" id="festive-add-btn" class="button">Add</button></div>
+              <div class="bday-add-row"><input id="festive-add-input" class="input" aria-label="Festive skin recipient username" list="festive-user-options" maxlength="40" autocomplete="off" placeholder="Type a username…" /><button type="button" id="festive-add-btn" class="button">Add</button></div>
               <datalist id="festive-user-options"></datalist>
             </div>
             <label class="bday-optout"><input type="checkbox" id="festive-allow-optout" /> <span>Let users pick something else for themselves</span></label>
@@ -1187,17 +1187,17 @@
               alone — nobody else sees it, and they are told only that someone special thought of them.
               They can switch it off, and it never touches anyone else's app.</div>
             <div class="bday-add-row">
-              <input id="love-recipient" class="input" list="love-user-options" maxlength="40" autocomplete="off" placeholder="Their username" />
+              <input id="love-recipient" class="input" aria-label="Love gift recipient username" list="love-user-options" maxlength="40" autocomplete="off" placeholder="Their username" />
               <datalist id="love-user-options"></datalist>
               <button type="button" id="love-send-btn" class="button small">💗 Send</button>
             </div>
-            <input id="love-note" class="input" maxlength="140" autocomplete="off" placeholder="A note for them (optional, 140 characters)" />
+            <input id="love-note" class="input" aria-label="Gift note (optional)" maxlength="140" autocomplete="off" placeholder="A note for them (optional, 140 characters)" />
             <div class="love-gift-row">
               <label class="bday-optout"><input type="checkbox" id="love-secret" checked /> <span>Send it as a secret admirer (don't show my name)</span></label>
             </div>
             <div class="love-gift-row">
               <label class="love-gift-label" for="love-duration">Keep it on for</label>
-              <select id="love-duration" class="input love-gift-select">
+              <select id="love-duration" class="input love-gift-select" aria-label="Gift duration">
                 <option value="0" selected>Until I turn it off</option>
                 <option value="24">24 hours</option>
                 <option value="168">7 days</option>
@@ -1239,7 +1239,7 @@
           <div class="bday-admin media-admin owner-card">
             <div class="audit-head botpersona-head"><span>🎭 Bot personality</span><span class="bday-admin-summary">Name, tone &amp; emoji</span></div>
             <div class="bday-admin-hint">Changes what the bot calls itself and how it talks when it answers. Its account name in chats stays "BetaChat Bot" either way.</div>
-            <input type="text" id="botpersona-name-input" class="input" maxlength="30" placeholder="BetaChat Bot" autocomplete="off" />
+            <input type="text" id="botpersona-name-input" class="input" aria-label="Bot display name" maxlength="30" placeholder="BetaChat Bot" autocomplete="off" />
             <div class="bday-mode-row" role="radiogroup" aria-label="Tone of voice">
               <button type="button" class="botpersona-tone-btn" data-tone="friendly" role="radio" aria-checked="true">😊 Friendly</button>
               <button type="button" class="botpersona-tone-btn" data-tone="formal" role="radio" aria-checked="false">🎩 Formal</button>
@@ -1251,7 +1251,7 @@
               <button type="button" class="botpersona-emoji-btn" data-emoji="light" role="radio" aria-checked="true">A little</button>
               <button type="button" class="botpersona-emoji-btn" data-emoji="more" role="radio" aria-checked="false">More</button>
             </div>
-            <textarea id="botpersona-notes-input" class="input" maxlength="300" rows="2" placeholder="Optional: anything it should always mention or avoid"></textarea>
+            <textarea id="botpersona-notes-input" class="input" aria-label="Bot instructions (optional)" maxlength="300" rows="2" placeholder="Optional: anything it should always mention or avoid"></textarea>
             <button type="button" id="botpersona-save-btn" class="button full">Save personality</button>
             <div id="botpersona-status" class="member-row-status"></div>
           </div>
@@ -1394,7 +1394,7 @@
         <section class="owner-panel" id="admin-panel-members" role="tabpanel" aria-labelledby="admin-tab-members" data-admin-panel="members" hidden>
           <div class="owner-card">
             <div class="owner-card-head"><h4>Find a member</h4><span class="owner-card-note">name or username</span></div>
-            <input id="admin-member-search" class="input" type="search" placeholder="Search people…" autocomplete="off" />
+            <input id="admin-member-search" class="input" type="search" aria-label="Search people" placeholder="Search people…" autocomplete="off" />
             <div id="admin-member-list" class="admin-member-list" aria-live="polite"></div>
           </div>
           <div class="bday-admin-hint">Blocking and unblocking happen from a person's profile. Server verified, so it takes effect everywhere. An Admin can act on ordinary members only — never on another Admin or the Owner.</div>
@@ -1429,11 +1429,11 @@
       <p class="bot-feature-note">Off by default. Your saved preferences are shown here and can be edited or cleared. The private rules addendum enables account sync; until it is applied and you reload, this browser keeps a local copy.</p>
       <label class="bot-memory-toggle"><input type="checkbox" id="bot-memory-enabled" /> Let Bot use these preferences in answers</label>
       <label class="bot-feature-label" for="bot-memory-language">Reply language</label>
-      <select id="bot-memory-language" class="input"><option value="auto">Match my message</option><option value="Bangla">Bangla</option><option value="Banglish">Banglish</option><option value="English">English</option></select>
+      <select id="bot-memory-language" class="input" aria-label="Preferred reply language"><option value="auto">Match my message</option><option value="Bangla">Bangla</option><option value="Banglish">Banglish</option><option value="English">English</option></select>
       <label class="bot-feature-label" for="bot-memory-style">Explanation style</label>
-      <select id="bot-memory-style" class="input"><option value="simple">Simple</option><option value="step-by-step">Step by step</option><option value="concise">Concise</option></select>
+      <select id="bot-memory-style" class="input" aria-label="Preferred explanation style"><option value="simple">Simple</option><option value="step-by-step">Step by step</option><option value="concise">Concise</option></select>
       <label class="bot-feature-label" for="bot-memory-topics">Topics you want Bot to remember (optional)</label>
-      <textarea id="bot-memory-topics" class="input" maxlength="500" rows="3" placeholder="For example: practising algebra; explain one step at a time"></textarea>
+      <textarea id="bot-memory-topics" class="input" aria-label="Topics and learning preferences" maxlength="500" rows="3" placeholder="For example: practising algebra; explain one step at a time"></textarea>
       <div id="bot-memory-status" class="bot-feature-note" role="status" aria-live="polite"></div>
       <div class="modal-footer"><button type="button" id="bot-memory-clear" class="button ghost">Clear saved memory</button><button type="button" id="bot-memory-save" class="button">Save</button></div>
     </div>
@@ -1445,7 +1445,7 @@
       <p class="bot-feature-note">Preview the selected file. It is sent to the configured vision provider only when you choose “Send to Bot”. It is not added to the chat or saved as extracted text.</p>
       <div id="bot-attachment-preview" class="bot-attachment-preview"></div>
       <label class="bot-feature-label" for="bot-attachment-question">What should the Bot do?</label>
-      <textarea id="bot-attachment-question" class="input" maxlength="1000" rows="3" placeholder="Read the question and show what you understood"></textarea>
+      <textarea id="bot-attachment-question" class="input" aria-label="Question about this attachment" maxlength="1000" rows="3" placeholder="Read the question and show what you understood"></textarea>
       <div id="bot-attachment-status" class="bot-feature-note" role="status" aria-live="polite"></div>
       <div class="modal-footer"><button type="button" id="bot-attachment-cancel" class="button ghost">Cancel</button><button type="button" id="bot-attachment-send" class="button">Send to Bot</button></div>
     </div>

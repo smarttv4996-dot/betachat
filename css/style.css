@@ -2268,11 +2268,14 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 ::selection { background: var(--t-accent-soft, rgba(47,169,140,.22)); }
 
 /* 1. Keyboard users always see the focus ring; a mouse click stays quiet. */
-:where(button, a, [role="button"], .chat-row, .chat-settings-row, .owner-tab, .tab-btn, .story-item):focus-visible {
+:where(html:not([data-skin="love"]) button, html:not([data-skin="love"]) a, html:not([data-skin="love"]) [role="button"], html:not([data-skin="love"]) .chat-row, html:not([data-skin="love"]) .chat-settings-row, html:not([data-skin="love"]) .owner-tab, html:not([data-skin="love"]) .tab-btn, html:not([data-skin="love"]) .story-item):focus-visible {
   outline: 2px solid var(--t-accent, #2fa98c);
   outline-offset: 2px;
 }
-.input:focus-visible { outline: none; }
+:where(html:not([data-skin="love"]) input, html:not([data-skin="love"]) textarea, html:not([data-skin="love"]) select):focus-visible {
+  outline: 2px solid var(--t-text, #17342f);
+  outline-offset: 2px;
+}
 
 /* 2. One press feel across the app (110ms, 3% squash, restores on release). */
 .button, .send-btn, .icon-btn, .tab-btn, .owner-tab, .friends-quick-btn {
