@@ -85,9 +85,9 @@
           <div id="auth-card-subtitle" class="subtitle">Sign in to pick up where you left off.</div>
         </div>
 
-      <div class="modal-tabs">
-        <button id="auth-tab-signin" class="tab-btn active">Sign in</button>
-        <button id="auth-tab-signup" class="tab-btn">Create account</button>
+      <div class="modal-tabs" role="group" aria-label="Account access">
+        <button id="auth-tab-signin" class="tab-btn active" type="button" aria-pressed="true">Sign in</button>
+        <button id="auth-tab-signup" class="tab-btn" type="button" aria-pressed="false">Create account</button>
       </div>
 
       <div id="auth-pane-signin">
@@ -113,13 +113,28 @@
         <div class="forgot-password-link"><a href="#" id="back-to-signin-link">Back to sign in</a></div>
       </div>
 
-      <div id="auth-pane-signup" class="hidden">
-        <input id="signup-username" class="input" placeholder="Username (2–24 characters; _, . and - allowed)" aria-label="Username" maxlength="24" autocomplete="username" />
-        <input id="signup-email" class="input" type="email" placeholder="Email (used only for password reset)" aria-label="Email" autocomplete="email" />
-        <div class="password-field"><input id="signup-password" class="input" type="password" placeholder="Choose a password (6+ characters)" autocomplete="new-password" /><button type="button" class="password-toggle" data-password-target="signup-password" aria-label="Show password">Show</button></div>
-        <div id="signup-error" class="error"></div>
-        <button id="signup-btn" class="button full">Create account</button>
-      </div>
+      <form id="auth-pane-signup" class="signup-form hidden" novalidate>
+        <div class="signup-field">
+          <label for="signup-username">Username</label>
+          <input id="signup-username" class="input" placeholder="Choose a username" minlength="2" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="signup-username-help signup-username-error" required />
+          <div id="signup-username-help" class="signup-help">2–24 characters. Letters, numbers, spaces, _, . and -.</div>
+          <div id="signup-username-error" class="signup-field-error" aria-live="polite"></div>
+        </div>
+        <div class="signup-field">
+          <label for="signup-email">Email address</label>
+          <input id="signup-email" class="input" type="email" placeholder="you@example.com" autocomplete="email" aria-describedby="signup-email-help signup-email-error" required />
+          <div id="signup-email-help" class="signup-help">Used to help you reset your password.</div>
+          <div id="signup-email-error" class="signup-field-error" aria-live="polite"></div>
+        </div>
+        <div class="signup-field">
+          <label for="signup-password">Password</label>
+          <div class="password-field"><input id="signup-password" class="input" type="password" placeholder="At least 6 characters" minlength="6" autocomplete="new-password" aria-describedby="signup-password-help signup-password-error" required /><button type="button" class="password-toggle" data-password-target="signup-password" aria-label="Show password">Show</button></div>
+          <div id="signup-password-help" class="signup-help">Use 6 or more characters.</div>
+          <div id="signup-password-error" class="signup-field-error" aria-live="polite"></div>
+        </div>
+        <div id="signup-error" class="error" role="alert" aria-live="polite"></div>
+        <button id="signup-btn" class="button full" type="submit">Create account</button>
+      </form>
 
       <!-- Google sign-in stays visible under both the sign in and create account panes -->
       <div id="auth-google-row" class="auth-divider-row">
@@ -260,7 +275,7 @@
           <button id="send-btn" class="send-btn" aria-label="Send message"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
         </div>
         <div id="draft-save-status" class="draft-save-status hidden" aria-live="polite" aria-atomic="true"></div>
-        <div id="send-status" class="send-status hidden" aria-live="polite"><span id="send-status-text"></span><button type="button" id="bot-stop-btn" class="button small hidden">Stop Bot</button></div>
+        <div id="send-status" class="send-status" style="visibility:hidden" aria-live="polite"><span id="send-status-text"></span></div>
       </div>
     </div>
 
@@ -284,6 +299,7 @@
         <div id="menu-profile-avatar" class="avatar xlarge"></div>
         <div id="menu-profile-name" class="menu-profile-name"></div>
         <div id="menu-profile-handle" class="menu-profile-handle"></div>
+        <div id="menu-profile-partner" class="menu-profile-partner hidden"></div>
         <div class="menu-profile-status"><span class="presence-dot online"></span>Online</div>
       </button>
       <div class="chat-settings-list">
@@ -626,6 +642,17 @@
         <button type="button" id="profile-birthday-clear" class="link-btn">Clear</button>
       </div>
       <div class="profile-hint birthday-hint">On your birthday the 🎂 theme switches on for you, BetaChat Bot sends you a wish and your friends get a little nudge. We never ask for the year.</div>
+      <div class="partner-section hidden">
+        <div class="profile-field-label">💗 Sweetheart — your wife</div>
+        <div class="partner-field">
+          <input id="partner-username-input" class="input" placeholder="Her username" maxlength="40" autocomplete="off" />
+          <button type="button" id="partner-link-btn" class="button small">Save</button>
+          <button type="button" id="partner-clear-btn" class="link-btn hidden">Remove</button>
+        </div>
+        <div id="partner-current" class="partner-current hidden"></div>
+        <div id="partner-hint" class="profile-hint">Only you can do this. Her name then carries a small 💗 with your name beside it, and the Love theme starts for her automatically the first time she opens BetaChat.</div>
+        <div id="partner-error" class="error"></div>
+      </div>
       <div id="profile-error" class="error"></div>
       <div class="profile-hint">Your username for signing in doesn't change — this is just the name and photo others see.</div>
       <div class="app-lock-row privacy-row">
@@ -812,9 +839,9 @@
 
   <!-- MANAGE USERS (owner only) -->
   <div id="modal-manageusers-backdrop" class="modal-backdrop hidden" data-cap="global.admins">
-    <div class="modal manage-users-modal">
+    <div class="modal manage-users-modal" aria-labelledby="manage-users-title">
       <div class="manage-users-titlebar">
-        <div class="manage-users-heading"><span class="manage-users-eyebrow">COMMUNITY</span><h3>Manage users</h3><p>Find an account and review its status or actions.</p></div>
+        <div class="manage-users-heading"><span class="manage-users-eyebrow">COMMUNITY</span><h3 id="manage-users-title">Manage users</h3><p>Find an account and review its status or actions.</p></div>
         <button id="manageusers-close-top-btn" class="icon-btn" aria-label="Close manage users">✕</button>
       </div>
       <div class="manage-users-toolbar">

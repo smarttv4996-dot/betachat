@@ -450,7 +450,16 @@ a.chat-settings-row, a.chat-settings-row:visited, a.chat-settings-row:hover { te
 }
 .msg-row.mine .msg-actions { right: 100%; margin-right: 6px; }
 .msg-row.theirs .msg-actions { left: 100%; margin-left: 6px; }
-.msg-row:hover .msg-actions, .msg-actions.force-show { opacity: 1; pointer-events: auto; }
+html:not([data-skin="love"]) .msg-actions[hidden],
+html[data-skin="love"] .msg-actions[hidden] { display: none !important; }
+html:not([data-skin="love"]) .msg-actions.force-show,
+html[data-skin="love"] .msg-actions.force-show { opacity: 1; pointer-events: auto; }
+html:not([data-skin="love"]) .msg-row.swipe-reply-ready .msg-bubble,
+html[data-skin="love"] .msg-row.swipe-reply-ready .msg-bubble { outline: 2px solid var(--t-accent, #2fa98c); outline-offset: 2px; transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-skin="love"]) .msg-row.swipe-reply-ready .msg-bubble,
+  html[data-skin="love"] .msg-row.swipe-reply-ready .msg-bubble { transform: none; }
+}
 
 /* On narrow screens a wide bubble (e.g. a long broadcast message) can push
    the side-anchored actions bar off-screen entirely. Below ~900px — tablets,
@@ -458,8 +467,13 @@ a.chat-settings-row, a.chat-settings-row:visited, a.chat-settings-row:hover { te
    bar above the bubble instead, flush to whichever side the row aligns to, so
    it always stays inside the viewport. (Measured at 661px before this: the
    chat scrolled 97px sideways and 3 of 21 received-message bars were
-   unreachable off-screen.) */
-@media (max-width: 900px) {
+   unreachable off-screen.)
+
+   The width test alone missed landscape phones wider than 900px: at 932x430
+   (iPhone 15 Pro Max class) the chat scrolled 14px sideways and 10 of 21
+   received-message bars were off-screen again. Short-viewport landscape is the
+   condition that actually matters, so it is part of the query now. */
+@media (max-width: 900px), (max-height: 500px) and (orientation: landscape) {
   .msg-actions {
     top: auto; bottom: 100%; transform: none; margin-bottom: 4px;
   }
@@ -471,6 +485,8 @@ a.chat-settings-row, a.chat-settings-row:visited, a.chat-settings-row:hover { te
   font-size: 13px; padding: 4px; border-radius: 6px; line-height: 1;
 }
 .msg-action-btn:hover { background: var(--surface-hover); color: var(--ivory); }
+html:not([data-skin="love"]) .msg-actions-toggle:focus-visible,
+html[data-skin="love"] .msg-actions-toggle:focus-visible { outline: 2px solid var(--t-accent, #2fa98c); outline-offset: 2px; }
 
 .msg-image { max-width: 100%; width: auto; max-height: 300px; object-fit: cover; border-radius: 12px; display: block; cursor: zoom-in; }
 .msg-video { max-width: min(72vw, 260px); max-height: 340px; border-radius: 12px; display: block; background: #000; }
@@ -1372,6 +1388,54 @@ a.chat-settings-row, a.chat-settings-row:visited, a.chat-settings-row:hover { te
   .chat-row{min-height:64px}.stories-bar{padding-bottom:11px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* v129 smoothness pass — motion should explain a state change, not compete with
+   typing and scanning. Only compositor-friendly properties are animated. */
+@keyframes auth-layout-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes auth-welcome-in {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: none; }
+}
+html:not([data-skin="love"]) #screen-login .auth-layout { animation: auth-layout-in 420ms var(--ui-ease, cubic-bezier(.23,1,.32,1)) both; }
+html:not([data-skin="love"]) #screen-login .auth-welcome { animation: auth-welcome-in 480ms 60ms var(--ui-ease, cubic-bezier(.23,1,.32,1)) both; }
+html:not([data-skin="love"]) #screen-login .login-box { animation: auth-layout-in 420ms 90ms var(--ui-ease, cubic-bezier(.23,1,.32,1)) both; }
+
+/* Keep the chat shell stable while the active view changes. The inner content
+   moves; the fixed header/composer keep their geometry and do not reflow. */
+html:not([data-skin="love"]) .chat-view:not(.hidden) .chat-header,
+html:not([data-skin="love"]) .chat-view:not(.hidden) .composer {
+  animation: ui-rise 260ms var(--ui-ease, cubic-bezier(.23,1,.32,1)) both;
+}
+html:not([data-skin="love"]) .chat-view:not(.hidden) .composer { animation-delay: 35ms; }
+
+/* Text entry gets a quiet lift instead of a sudden border jump. */
+html:not([data-skin="love"]) .composer .input {
+  transition: border-color 180ms ease, background-color 180ms ease,
+              box-shadow 220ms var(--ui-ease, ease), transform 180ms var(--ui-ease, ease);
+}
+html:not([data-skin="love"]) .composer:focus-within .input {
+  transform: translateY(-1px);
+}
+html:not([data-skin="love"]) .composer:focus-within {
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--t-accent, #2fa98c) 13%, transparent);
+}
+
+/* Newly inserted rows enter once. Existing rows keep their scroll position and
+   never replay an entrance animation during a Firebase refresh. The keyframe
+   animation is short, so do not pin every arriving row to a compositor layer. */
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-skin="love"]) #screen-login .auth-layout,
+  html:not([data-skin="love"]) #screen-login .auth-welcome,
+  html:not([data-skin="love"]) #screen-login .login-box,
+  html:not([data-skin="love"]) .chat-view:not(.hidden) .chat-header,
+  html:not([data-skin="love"]) .chat-view:not(.hidden) .composer { animation: none; }
+  html:not([data-skin="love"]) .composer .input,
+  html:not([data-skin="love"]) .composer:focus-within .input { transform: none; }
+}
 .owner-dashboard-modal { max-height:min(85dvh,700px); overflow-y:auto; }.owner-dashboard-modal #owner-dashboard { display:block !important; margin:0; }.owner-dashboard-modal .owner-dashboard { min-height:0; }.owner-dashboard-modal > .button { margin-top:12px; } .manage-users-modal > .owner-dashboard { display:none !important; }
 /* Roadmap refresh: calmer hierarchy in the empty state and recent-chat rail. */
 .chat-list-heading{display:flex;justify-content:space-between;align-items:center;padding:13px 18px 5px;color:#78948b;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}.chat-list-heading span:last-child{display:grid;place-items:center;min-width:18px;height:18px;border-radius:50%;background:#e3f5ed;color:#268b72;font-size:10px}.empty-state{gap:0;padding:28px;text-align:center}.empty-title{margin-top:20px;color:#234b40;font:600 25px/1.12 'Fraunces',serif;max-width:320px}.empty-copy{margin:11px 0 18px;max-width:310px;color:#718c84;font-size:14px;line-height:1.55}.empty-actions .button{padding:12px 17px}.empty-suggestions{width:min(400px,100%);margin-top:32px;padding-top:17px;border-top:1px solid #e0ece7}.empty-suggestions>span{display:block;margin-bottom:10px;color:#91a79f;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}.empty-suggestions>div{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}.empty-suggestions button{border:1px solid #d8eae3;border-radius:999px;background:#fff;color:#397063;padding:7px 11px;font:600 12px 'Inter',sans-serif;cursor:pointer}.empty-suggestions button:hover{background:#eaf8f2;border-color:#9ddac6}[data-theme="dark"] .empty-title{color:#edf9f5}[data-theme="dark"] .empty-suggestions{border-color:#324d50}[data-theme="dark"] .empty-suggestions button{background:#1b3032;border-color:#385255;color:#bfe0d6}[data-theme="dark"] .chat-list-heading span:last-child{background:#1c4138;color:#8ae5c8}
@@ -1386,7 +1450,7 @@ a.chat-settings-row, a.chat-settings-row:visited, a.chat-settings-row:hover { te
 .msg-action-btn svg{display:block}.msg-pin-btn.is-pinned{color:#128a6c;background:rgba(47,169,140,.16)}
 .msg-delete-btn:hover{background:#fff0ef;color:#d45d58}
 [data-theme="dark"] .msg-actions{background:rgba(25,43,46,.96);border-color:#3a5558;box-shadow:0 9px 24px rgba(0,0,0,.32)}[data-theme="dark"] .msg-action-btn{color:#b2cbc3}[data-theme="dark"] .msg-action-btn:hover{background:#294348;color:#8ee2ca}[data-theme="dark"] .msg-delete-btn:hover{background:#4a2b2c;color:#ff9c98}
-@media(max-width:600px){.msg-actions{padding:2px}.msg-action-btn{width:30px;height:30px}}
+@media(max-width:600px){.msg-actions{gap:4px;padding:3px}.msg-action-btn{width:40px;height:40px;min-width:40px;min-height:40px}}
 /* Four-way New Chat launcher stays compact and scrolls cleanly on small screens. */
 #modal-backdrop .modal-tabs{flex-wrap:wrap}#modal-backdrop .tab-btn{min-width:calc(50% - 4px)}@media(min-width:500px){#modal-backdrop .tab-btn{min-width:0;font-size:12px}}
 /* App-native toast feedback */
@@ -1675,6 +1739,435 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .icon-btn:hover { background: var(--surface); } /* hover haze sticks on touch */
 }
 
+/* --- v119: mobile comfort pass -------------------------------------------------
+   Small screens only. Everything here is additive and scoped to the phone layout
+   so the desktop view is untouched.
+   1. Long chat/group names and previews ellipsise instead of pushing the unread
+      dot off-screen.
+   2. The header title always ellipsises (a long group name used to wrap to two
+      lines and push the chat off-centre).
+   3. Slightly larger tap targets on the composer and a comfortable gap so a
+      thumb cannot hit "+" instead of "send".
+   ---------------------------------------------------------------------------- */
+@media (max-width: 720px) {
+  html[data-theme] .chat-row-name,
+  html[data-theme] .chat-name,
+  html[data-theme] .chat-meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html[data-theme] .chat-row-info { min-width: 0; }
+  html[data-theme] .chat-row-trailing { flex: 0 0 auto; }
+
+  /* Keep the header name to one line even with the bot badge or a birthday tag. */
+  html[data-theme] .chat-header-info { min-width: 0; }
+  html[data-theme] .chat-header-info .chat-name { display: block; max-width: 100%; }
+
+  /* Thumb-safe composer: 44px targets, a small gap, and the input never
+     collapses below a usable height while a long message grows it. */
+  html[data-theme] .composer .icon-btn,
+  html[data-theme] .composer-attachment-toggle { width: 44px; height: 44px; }
+  html[data-theme] .composer .send-btn { flex: 0 0 48px; width: 48px; height: 48px; }
+  html[data-theme] .composer .input { min-height: 44px; }
+  html[data-theme] .composer { gap: 6px; }
+
+  /* Momentum + no rubber-band inside the thread; a fast flick stops at the ends. */
+  html[data-theme] .messages {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    scroll-padding-bottom: 18px;
+  }
+
+  /* 44px minimum for the small header controls that were 38px. */
+  html[data-theme] .chat-header-actions .icon-btn { width: 44px; height: 44px; }
+  html[data-theme] .chat-header > .avatar { width: 40px; height: 40px; }
+}
+
+/* Keep the "jump to latest" chip clear of both the composer and the home bar. */
+@media (max-width: 720px) {
+  html[data-theme] .jump-latest-btn { bottom: max(86px, calc(74px + env(safe-area-inset-bottom))); }
+}
+
+/* ---- 💗 the sweetheart mark: her name, his name, no label ---- */
+.sweetheart-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 5px;
+  max-width: 12ch;
+  vertical-align: 1px;
+  font-size: .78em;
+  font-weight: 600;
+  color: #b23268;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-theme="dark"] .sweetheart-line { color: #ffb3ce; }
+.sweetheart-heart {
+  font-size: 1em;
+  line-height: 1;
+  filter: drop-shadow(0 0 4px rgba(232,164,55,.45));
+}
+.sweetheart-text { overflow: hidden; text-overflow: ellipsis; }
+
+/* ③ her own avatar gets a warm rose ring, and one private line in Settings */
+.avatar.partner-tagged,
+#avatar-me.partner-tagged,
+#menu-profile-avatar.partner-tagged {
+  box-shadow: 0 0 0 2px var(--t-surface, #fff), 0 0 0 4px #e08cae, 0 0 16px rgba(224,140,174,.5) !important;
+}
+.menu-profile-partner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 2px 0 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #b23268;
+  text-align: center;
+}
+html[data-theme="dark"] .menu-profile-partner { color: #ffb3ce; }
+.menu-profile-partner.hidden { display: none; }
+html[data-theme="dark"] .menu-profile-partner { color: #ffdcaa; }
+
+/* ① the one-time "Sweetheart" moment — a sealed little love letter */
+.partner-moment-backdrop { z-index: 1200; }
+.partner-moment {
+  position: relative;
+  max-width: 352px;
+  padding: 0;
+  text-align: center;
+  border-radius: 30px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% -18%, rgba(255,214,232,.92), transparent 66%),
+    radial-gradient(80% 60% at 50% 118%, rgba(255,226,214,.55), transparent 70%),
+    linear-gradient(170deg, #fffdfe 0%, #fff6fa 42%, #ffeaf3 100%);
+  border: 1px solid rgba(214,164,80,.46);
+  box-shadow:
+    0 36px 84px rgba(120,32,70,.30),
+    0 2px 0 rgba(255,255,255,.9) inset,
+    0 0 0 7px rgba(255,255,255,.5) inset;
+  animation: partner-moment-in 520ms cubic-bezier(.18,.92,.24,1) both;
+}
+html[data-theme="dark"] .partner-moment {
+  background:
+    radial-gradient(120% 90% at 50% -18%, rgba(255,166,196,.30), transparent 66%),
+    radial-gradient(80% 60% at 50% 118%, rgba(232,192,136,.14), transparent 70%),
+    linear-gradient(170deg, #2e1c24 0%, #341e28 45%, #3d2430 100%);
+  border-color: rgba(232,192,136,.44);
+  box-shadow:
+    0 36px 84px rgba(0,0,0,.66),
+    0 0 0 7px rgba(255,255,255,.035) inset;
+}
+
+/* a slow breathing glow behind the letter */
+.pm-glow {
+  position: absolute; inset: -30%;
+  background: radial-gradient(circle at 50% 26%, rgba(255,178,206,.42), transparent 58%);
+  animation: pm-breathe 7s ease-in-out infinite;
+  pointer-events: none;
+}
+html[data-theme="dark"] .pm-glow { background: radial-gradient(circle at 50% 26%, rgba(255,166,196,.20), transparent 58%); }
+@keyframes pm-breathe {
+  0%, 100% { opacity: .65; transform: scale(1); }
+  50%      { opacity: 1;   transform: scale(1.08); }
+}
+
+/* a slow gold shimmer sweeping across the letter, like foil catching light */
+.pm-foil {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    104deg,
+    transparent 32%,
+    rgba(255,231,190,.30) 44%,
+    rgba(255,255,255,.52) 50%,
+    rgba(255,231,190,.30) 56%,
+    transparent 68%
+  );
+  background-size: 260% 100%;
+  animation: pm-foil-sweep 8.5s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+html[data-theme="dark"] .pm-foil { opacity: .7; }
+@keyframes pm-foil-sweep {
+  0%, 100% { background-position: 160% 0; }
+  45%      { background-position: -60% 0; }
+}
+
+/* tiny sparkles that wink on and off */
+.pm-sparkles { position: absolute; inset: 0; pointer-events: none; }
+.pm-spark {
+  position: absolute;
+  width: 3px; height: 3px;
+  border-radius: 50%;
+  background: #fff6da;
+  box-shadow: 0 0 6px 1px rgba(255,214,140,.85);
+  opacity: 0;
+  animation-name: pm-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+@keyframes pm-twinkle {
+  0%, 100% { opacity: 0; transform: scale(.5); }
+  45%      { opacity: 1; transform: scale(1.35); }
+}
+
+/* the whole letter arrives in stages, so it reads like it is being opened */
+.pm-frame > * { animation: pm-rise 700ms cubic-bezier(.2,.9,.25,1) both; }
+.pm-frame > .pm-seal     { animation-delay: 60ms; }
+.pm-frame > .pm-eyebrow  { animation-delay: 200ms; }
+.pm-frame > .pm-title    { animation-delay: 280ms; }
+.pm-frame > .pm-rule     { animation-delay: 380ms; }
+.pm-frame > .pm-dedication { animation-delay: 450ms; }
+.pm-frame > .pm-letter   { animation-delay: 540ms; }
+.pm-frame > .pm-actions  { animation-delay: 680ms; }
+@keyframes pm-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* petals + hearts drifting down the letter */
+.pm-petals { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pm-petal {
+  position: absolute; top: -8%;
+  opacity: 0;
+  animation-name: pm-fall;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  filter: drop-shadow(0 2px 4px rgba(178,50,104,.20));
+}
+@keyframes pm-fall {
+  0%   { opacity: 0;   transform: translateY(-14px) translateX(0) rotate(-12deg) scale(.9); }
+  14%  { opacity: .95; }
+  55%  { opacity: .75; transform: translateY(150px) translateX(12px) rotate(10deg) scale(1); }
+  100% { opacity: 0;   transform: translateY(330px) translateX(-10px) rotate(-8deg) scale(.95); }
+}
+
+/* the inner letter frame — a thin gold rule, like stationery */
+.pm-frame {
+  position: relative;
+  margin: 11px;
+  padding: 26px 20px 20px;
+  border-radius: 22px;
+  border: 1px solid rgba(214,164,80,.30);
+  background: linear-gradient(180deg, rgba(255,255,255,.66), rgba(255,255,255,.22));
+}
+html[data-theme="dark"] .pm-frame {
+  border-color: rgba(232,192,136,.24);
+  background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.012));
+}
+
+/* the seal: a wax stamp with a ring pressed into it */
+.pm-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px; height: 96px;
+  margin: -6px auto 14px;
+}
+.pm-seal-heart {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 62px; height: 62px;
+  border-radius: 50%;
+  font-size: 27px;
+  line-height: 1;
+  background:
+    radial-gradient(circle at 34% 28%, #ffd0e2 0%, #e86b9a 46%, #c23f6d 100%);
+  box-shadow:
+    0 10px 22px rgba(178,50,104,.38),
+    0 2px 0 rgba(255,255,255,.5) inset,
+    0 -4px 10px rgba(140,32,78,.35) inset;
+  animation: pm-seal-pop 900ms cubic-bezier(.2,1.5,.4,1) both;
+}
+html[data-theme="dark"] .pm-seal-heart {
+  background: radial-gradient(circle at 34% 28%, #ffc0d6 0%, #d9558a 46%, #a8305c 100%);
+  box-shadow: 0 10px 24px rgba(0,0,0,.5), 0 2px 0 rgba(255,255,255,.28) inset;
+}
+.pm-seal-ring {
+  position: absolute; border-radius: 50%;
+  border: 1px solid rgba(214,164,80,.42);
+  width: 88px; height: 88px;
+  animation: pm-halo 4.4s ease-in-out infinite;
+}
+.pm-seal-ring-2 {
+  width: 124px; height: 124px;
+  border-color: rgba(211,92,143,.26);
+  animation-delay: -2.2s;
+}
+@keyframes pm-halo {
+  0%, 100% { opacity: .35; transform: scale(.94); }
+  50%      { opacity: .95; transform: scale(1.06); }
+}
+@keyframes pm-seal-pop {
+  0%   { opacity: 0; transform: scale(.35) rotate(-16deg); }
+  62%  { opacity: 1; transform: scale(1.14) rotate(5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+.pm-eyebrow {
+  margin: 0 0 7px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: #ad7828;
+}
+html[data-theme="dark"] .pm-eyebrow { color: #e8c088; }
+
+.pm-title {
+  margin: 0 0 12px;
+  font-family: 'Caveat', 'Segoe Script', 'Brush Script MT', cursive;
+  font-size: 46px;
+  font-weight: 600;
+  line-height: .98;
+  letter-spacing: .01em;
+  color: #b23268;
+  text-shadow: 0 2px 12px rgba(211,92,143,.20);
+}
+html[data-theme="dark"] .pm-title { color: #ffa6c4; text-shadow: 0 2px 16px rgba(255,166,196,.24); }
+
+/* a hairline with a heart in the middle */
+.pm-rule { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 12px; }
+.pm-rule span {
+  height: 1px; width: 46px;
+  background: linear-gradient(90deg, transparent, rgba(214,164,80,.62), transparent);
+}
+.pm-rule em { font-size: 11px; font-style: normal; opacity: .9; }
+
+.pm-dedication {
+  margin: 0 0 15px;
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: #74405a;
+}
+html[data-theme="dark"] .pm-dedication { color: #dcb0bf; }
+
+/* the handwritten letter body */
+.pm-letter {
+  position: relative;
+  margin: 0 0 16px;
+  padding: 15px 16px 11px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(255,255,255,.92), rgba(255,236,244,.86));
+  border: 1px solid rgba(214,164,80,.26);
+  box-shadow: 0 6px 18px rgba(178,50,104,.09) inset;
+}
+html[data-theme="dark"] .pm-letter {
+  background: linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,166,196,.075));
+  border-color: rgba(232,192,136,.24);
+  box-shadow: none;
+}
+.pm-letter-line {
+  margin: 0;
+  font-family: 'Caveat', 'Segoe Script', 'Brush Script MT', cursive;
+  font-size: 23px;
+  line-height: 1.22;
+  color: #5d2440;
+}
+html[data-theme="dark"] .pm-letter-line { color: #ffe4ee; }
+.pm-letter-line:last-of-type { color: #b23268; }
+html[data-theme="dark"] .pm-letter-line:last-of-type { color: #ffa6c4; }
+.pm-sign {
+  display: block;
+  margin-top: 8px;
+  font-family: 'Fraunces', serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: #a8762c;
+}
+html[data-theme="dark"] .pm-sign { color: #e8c088; }
+
+.pm-actions { display: flex; flex-direction: column; gap: 8px; }
+/* The card is its own little world: rose buttons even outside the Love skin. */
+.partner-moment .button {
+  background: linear-gradient(135deg, #d15b8c 0%, #c74a7d 55%, #b03c6c 100%) !important;
+  color: #fff !important;
+  border: 0 !important;
+  border-radius: 999px;
+  min-height: 46px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  box-shadow: 0 10px 22px rgba(178,50,104,.32) !important;
+}
+.partner-moment .button:hover { filter: brightness(1.06); }
+.partner-moment .button.ghost {
+  background: rgba(255,255,255,.72) !important;
+  color: #9a3160 !important;
+  border: 1px solid rgba(178,50,104,.22) !important;
+  box-shadow: none !important;
+  font-weight: 600;
+}
+html[data-theme="dark"] .partner-moment .button.ghost {
+  background: rgba(255,255,255,.05) !important;
+  color: #ffc2d6 !important;
+  border-color: rgba(255,166,196,.30) !important;
+}
+/* Light mode: a warm rose veil instead of the app's grey-green dim. */
+html[data-theme] .modal-backdrop.partner-moment-backdrop {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255,238,245,.55), transparent 62%),
+    rgba(58,20,38,.46);
+  backdrop-filter: blur(6px) saturate(1.05);
+}
+html[data-theme="dark"] .modal-backdrop.partner-moment-backdrop {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255,166,196,.10), transparent 62%),
+    rgba(0,0,0,.72);
+  backdrop-filter: blur(7px) saturate(1.05);
+}
+@media (prefers-reduced-motion: reduce) {
+  .partner-moment, .partner-moment-closing, .pm-seal-heart,
+  .pm-seal-ring, .pm-glow, .pm-petal, .pm-foil, .pm-spark { animation: none; }
+  .pm-frame > * { animation: none; }
+  .pm-petal { opacity: .55; }
+  .pm-foil { opacity: 0; }
+  .pm-spark { opacity: .35; }
+}
+@keyframes partner-moment-pop {
+  0%   { transform: scale(.4) rotate(-14deg); opacity: 0; }
+  60%  { transform: scale(1.12) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+@keyframes partner-moment-in {
+  from { opacity: 0; transform: translateY(22px) scale(.93); }
+  to   { opacity: 1; transform: none; }
+}
+.partner-moment-closing { animation: partner-moment-out 280ms ease both; }
+@keyframes partner-moment-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(-12px) scale(.97); }
+}
+
+/* the field inside Edit profile */
+.partner-field { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.partner-field .input { flex: 1 1 auto; min-width: 0; margin: 0; }
+.partner-field .button { flex: 0 0 auto; width: auto; padding: 10px 16px; }
+.partner-current {
+  margin: 2px 0 6px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--t-text);
+  background: linear-gradient(135deg, rgba(255,243,220,.9), rgba(255,228,239,.9));
+  border: 1px solid rgba(168,118,44,.3);
+}
+.partner-current-key { color: var(--t-text-2); font-size: 12px; }
+html[data-theme="dark"] .partner-current {
+  background: linear-gradient(135deg, rgba(232,192,136,.12), rgba(255,166,196,.12));
+  border-color: rgba(232,192,136,.3);
+}
+
 /* ===================== v94 — announcement-channel privacy =====================
    Broadcast (announcement) chats: read-only notice replaces the composer for
    non-posters; member roster is never shown. See js/app.js (isBroadcastGroup)
@@ -1878,5 +2371,5 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 @media (max-width: 600px) {
   .bot-feature-modal .modal-footer { position: sticky; bottom: -1px; padding-top: 10px; background: var(--surface); }
   .bot-answer-actions { gap: 4px; }
-  .bot-answer-control { min-height: 40px; }
+  .bot-answer-control { min-width: 44px; min-height: 44px; }
 }

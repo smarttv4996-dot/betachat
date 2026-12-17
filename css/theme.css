@@ -215,6 +215,36 @@ html[data-theme] .auth-mobile-brand .logo { width: 44px; height: 44px; }
   html[data-theme] #screen-login .auth-card-heading .title { font-size: 24px; }
 }
 
+/* Signup: clear field hierarchy and comfortable controls without changing auth policy. */
+html[data-theme] #screen-login .signup-form { display: grid; gap: 16px; }
+html[data-theme] #screen-login .signup-field { display: grid; gap: 7px; min-width: 0; }
+html[data-theme] #screen-login .signup-field > label { color: var(--t-text); font-size: 13px; font-weight: 700; }
+html[data-theme] #screen-login .signup-field .input { width: 100%; min-height: 48px; margin: 0; font-size: 16px; }
+html[data-theme] #screen-login .signup-field .password-field { margin: 0; }
+html[data-theme] #screen-login .signup-help { color: var(--t-text-2); font-size: 12px; line-height: 1.45; }
+html[data-theme] #screen-login .signup-field-error:empty { display: none; }
+html[data-theme] #screen-login .signup-field-error:not(:empty) { color: var(--t-danger); font-size: 13px; font-weight: 600; line-height: 1.4; }
+html[data-theme] #screen-login .signup-field input[aria-invalid="true"] { border-color: var(--t-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-danger) 18%, transparent); }
+html[data-theme] #screen-login .signup-form .error:empty { display: none; }
+html[data-theme] #screen-login .signup-form .error:not(:empty) { margin: 0; }
+html[data-theme] #screen-login #signup-btn { min-height: 50px; margin-top: 2px; }
+html[data-theme] #screen-login .password-toggle { min-width: 44px; min-height: 44px; right: 4px; font-size: 12px; }
+html[data-theme] #screen-login .signup-field input:focus-visible,
+html[data-theme] #screen-login .password-toggle:focus-visible,
+html[data-theme] #screen-login #signup-btn:focus-visible {
+  outline: 2px solid var(--t-accent);
+  outline-offset: 3px;
+}
+@media (max-width: 780px) {
+  html[data-theme] #screen-login.signup-mode .auth-mobile-brand { margin-bottom: 18px; }
+  html[data-theme] #screen-login.signup-mode .auth-card-heading { margin-bottom: 14px; }
+  html[data-theme] #screen-login .signup-form { gap: 14px; }
+}
+@media (min-width: 781px) and (max-height: 760px) {
+  html[data-theme] #screen-login.screen.centered { align-items: flex-start; overflow-y: auto; padding-block: 32px; }
+  html[data-theme] #screen-login .auth-layout { margin-block: auto; }
+}
+
 /* ---------- 6. App shell ---------- */
 html[data-theme] .page { background: var(--t-bg); }
 html[data-theme] .sidebar { background: var(--t-surface); border-right: 1px solid var(--t-border); width: 360px; min-width: 320px; }
@@ -273,7 +303,7 @@ html[data-theme] .chip.active .chip-count { background: var(--t-accent-ink); col
 /* 40px tap row. Declared with a third class so it out-ranks the plain
    `html[data-theme] .chip` base rule (the first attempt was a one-class rule that
    lost, and the chips stayed 31px on the deployed build). */
-html[data-theme] .chat-filters .chip { min-height: 40px; }
+html[data-theme] .chat-filters .chip { min-height: 44px; }
 /* filtering is pure CSS on the data-kind attribute app.js stamps on each row */
 html[data-theme] .sidebar[data-filter="dm"] .chat-row:not([data-kind="dm"]):not([data-kind="bot"]),
 html[data-theme] .sidebar[data-filter="group"] .chat-row:not([data-kind="group"]),
@@ -403,7 +433,7 @@ html[data-theme] .send-btn { order: 3; width: 42px; height: 42px; border-radius:
 html[data-theme] .send-btn:not(:disabled):hover { filter: brightness(1.06); box-shadow: 0 8px 20px var(--t-accent-glow); }
 html[data-theme] .draft-count { order: 1; position: static; align-self: flex-end; margin: 0 0 6px -2px; color: var(--t-warn); }
 html[data-theme] .composer:has(.draft-count:not(.hidden)) .input { padding-bottom: 11px; }
-html[data-theme] .send-status { color: var(--t-text-2); padding: 0 26px 6px; }
+html[data-theme] .send-status { color: var(--t-text-2); padding: 0 26px; min-height: 32px; line-height: 17px; }
 html[data-theme] .send-status.success { color: var(--t-accent); } html[data-theme] .send-status.error { color: var(--t-danger); }
 html[data-theme] .jump-latest-btn { background: var(--t-surface-2); border-color: var(--t-border); color: var(--t-accent); box-shadow: var(--t-shadow-sm); }
 html[data-theme] .pinned-banner { margin: 10px 18px 0; background: var(--t-surface-2); border: 1px solid var(--t-border); border-radius: 14px; }
@@ -675,7 +705,7 @@ html[data-theme] .msg-bubble .msg-text, html[data-theme] .msg-caption { white-sp
    screen, so they stuck out 85px past the right edge. Mobile browsers then zoomed
    the whole page out to fit — everything looked ~20% too small, and typing into a
    field made the browser zoom back in around it. */
-html[data-theme] #screen-login.screen.centered { position: relative; overflow: hidden; }
+html[data-theme] #screen-login.screen.centered { position: relative; overflow-x: hidden; overflow-y: auto; }
 html[data-theme] .auth-orb { pointer-events: none; }
 /* iPhone Safari zooms the page when a focused field's text is smaller than 16px */
 @media (pointer: coarse) {
@@ -1022,55 +1052,72 @@ html[data-skin="winter"] {
 }
 
 /* ---- 💗 Love (Valentine / “for someone special”) ----
-   Rose and blush rather than the deep red of a generic Valentine template: the
-   dark skin keeps the same rose so a phone in dark mode still reads as the same
-   gift. Sent as a surprise by the owner (see loveGift/ in the rules and the
-   “Love surprise” card in Owner dashboard → Appearance). */
+   Baby-pink first: blush surfaces, pink bubbles with deep-berry text, champagne-gold
+   secondary accents and warm glows. Berry tones stay on actions so contrast is never
+   sacrificed for prettiness — readable first, romantic second. Sent as an owner
+   surprise (see loveGift/ and the “Love surprise” card in Owner dashboard → Appearance). */
 html[data-theme="light"][data-skin="love"] {
-  --t-bg: #fff0f4; --t-bg-2: #ffe1ea; --t-surface: #fffafb; --t-surface-2: #fff0f5; --t-surface-3: #ffe2ec;
-  --t-border: #f7c2d4; --t-border-soft: rgba(180,40,90,.10);
-  --t-text: #3a1020; --t-text-2: #7c4457; --t-text-3: #8b5866;
-  --t-accent: #cb2863; --t-accent-strong: #c42660; --t-accent-ink: #ffffff;
-  --t-accent-soft: rgba(203,40,99,0.15); --t-accent-glow: rgba(203,40,99,0.34);
-  --t-bubble-mine: #a11d51; --t-bubble-mine-text: #fff2f6; --t-bubble-theirs: #fffafb; --t-bubble-theirs-text: #3a1020;
-  --t-warn: #a8531a; --t-shadow: 0 18px 44px rgba(190,35,95,.20); --t-shadow-sm: 0 6px 18px rgba(190,35,95,.14);
-  --t-tile: #3a1020; --t-scroll: rgba(203,40,99,0.36);
-  --party-stripe: linear-gradient(90deg, #d62f6b, #ffb0c8, #9c1a4c, #ff86ac, #d62f6b);
-  --party-grad: linear-gradient(135deg, #ef4d84 0%, #cf2f68 48%, #8f1d4a 100%);
-  --party-confetti-opacity: .6; --party-orb-1: #ffd0df; --party-orb-2: #ffe4ec;
+  --t-bg: #fff7fb; --t-bg-2: #ffedf5; --t-surface: #fffdfe; --t-surface-2: #fff3f9; --t-surface-3: #ffe6f1;
+  --t-border: #f5c8da; --t-border-soft: rgba(163,45,92,.07);
+  --t-text: #45182c; --t-text-2: #7a4359; --t-text-3: #8b5a70;
+  --t-accent: #c2326b; --t-accent-strong: #a52059; --t-accent-ink: #ffffff;
+  --t-accent-soft: rgba(194,50,107,.10); --t-accent-glow: rgba(194,50,107,.20);
+  /* champagne-gold secondary — rings, hairlines and highlights */
+  --love-gold: #a8762c; --love-gold-soft: rgba(168,118,44,.18);
+  --t-bubble-mine: #f7c9dc; --t-bubble-mine-text: #4b1a2f;
+  --t-bubble-theirs: #fffdfe; --t-bubble-theirs-text: #45182c;
+  --t-warn: #8d4d15;
+  --t-shadow: 0 18px 44px rgba(140,42,84,.11); --t-shadow-sm: 0 6px 18px rgba(140,42,84,.07);
+  --t-tile: #45182c; --t-scroll: rgba(194,50,107,.26);
+  --t-danger: #c8324f; --t-danger-soft: rgba(200,50,79,.12);
+  --party-stripe: linear-gradient(90deg, #f7b6cf, #ffe1ec, #f6c6da, #fff0f6, #efa8c6);
+  --party-grad: linear-gradient(135deg, #d15b8c 0%, #c74a7d 55%, #b03c6c 100%);
+  --party-bubble-grad: linear-gradient(135deg, #fde0ec 0%, #f9cfe1 52%, #f5bfd5 100%);
+  --party-bubble-text: #4b1a2f;
+  --party-confetti-opacity: .40; --party-orb-1: #ffe6f1; --party-orb-2: #fbd0e2;
 }
 html[data-theme="dark"][data-skin="love"] {
-  --t-bg: #190b10; --t-bg-2: #1f1119; --t-surface: #26141c; --t-surface-2: #2e1a23; --t-surface-3: #3a2029;
-  --t-border: #522a39; --t-border-soft: rgba(255,214,232,.08);
-  --t-text: #ffe9ef; --t-text-2: #d3a6b4; --t-text-3: #aa8995;
-  --t-accent: #ff80ab; --t-accent-strong: #ff5c93; --t-accent-ink: #2a0d18;
-  --t-accent-soft: rgba(255,128,171,.17); --t-accent-glow: rgba(255,128,171,.36);
-  --t-bubble-mine: #b82a5e; --t-bubble-mine-text: #ffe9ef; --t-bubble-theirs: #2e1a23; --t-bubble-theirs-text: #ffe9ef;
-  --t-warn: #ffb3c1; --t-tile: #2e1a23; --t-scroll: rgba(255,128,171,.34);
-  --party-stripe: linear-gradient(90deg, #ff80ab, #b82a5e, #ff9dc4);
-  --party-grad: linear-gradient(135deg, #d63a6f 0%, #a11d51 58%, #7d1c3e 100%);
-  --party-confetti-opacity: .34; --party-orb-1: #4a2233; --party-orb-2: #3a1f2b;
+  --t-bg: #191013; --t-bg-2: #22151a; --t-surface: #2a181f; --t-surface-2: #351f27; --t-surface-3: #42272f;
+  --t-border: #5b3240; --t-border-soft: rgba(255,214,228,.075);
+  --t-text: #ffeff4; --t-text-2: #dcb0bf; --t-text-3: #bb8f9d;
+  --t-accent: #ffa6c4; --t-accent-strong: #ff85ae; --t-accent-ink: #2f0f1a;
+  --t-accent-soft: rgba(255,166,196,.15); --t-accent-glow: rgba(255,166,196,.26);
+  --love-gold: #e8c088; --love-gold-soft: rgba(232,192,136,.16);
+  --t-bubble-mine: #f2b3cc; --t-bubble-mine-text: #3a1424;
+  --t-bubble-theirs: #331f26; --t-bubble-theirs-text: #ffeff4;
+  --t-warn: #ffc2a3;
+  --t-shadow: 0 18px 44px rgba(0,0,0,.5); --t-shadow-sm: 0 6px 18px rgba(0,0,0,.38);
+  --t-tile: #351f27; --t-scroll: rgba(255,166,196,.28);
+  --t-danger: #ff8b7e; --t-danger-soft: rgba(255,139,126,.14);
+  --party-stripe: linear-gradient(90deg, #ffa6c4, #5b3038, #f8c6da, #6d3a42);
+  --party-grad: linear-gradient(135deg, #a84a70 0%, #923d61 58%, #7b3252 100%);
+  --party-bubble-grad: linear-gradient(135deg, #f7c4da 0%, #f0aecb 52%, #e79fbe 100%);
+  --party-bubble-text: #3a1424;
+  --party-confetti-opacity: .26; --party-orb-1: #4a2938; --party-orb-2: #3b2431;
 }
 html[data-skin="love"] {
   --party-brand-suffix: " 💗"; --party-icon-1: "💗"; --party-icon-2: "💞";
-  --party-confetti: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'><g opacity='0.9'><path transform='translate(14,18) scale(1.15)' d='M8 14C2.5 9.5 0 5.5 0 3.2 0 1.4 1.4 0 3.2 0 5.2 0 6.8 1 8 2.8 9.2 1 10.8 0 12.8 0 14.6 0 16 1.4 16 3.2 16 5.5 13.5 9.5 8 14Z' fill='%23e8548a'/><path transform='translate(112,12) scale(0.8)' d='M8 14C2.5 9.5 0 5.5 0 3.2 0 1.4 1.4 0 3.2 0 5.2 0 6.8 1 8 2.8 9.2 1 10.8 0 12.8 0 14.6 0 16 1.4 16 3.2 16 5.5 13.5 9.5 8 14Z' fill='%23cf2f68'/><path transform='translate(54,90) scale(1.4)' d='M8 14C2.5 9.5 0 5.5 0 3.2 0 1.4 1.4 0 3.2 0 5.2 0 6.8 1 8 2.8 9.2 1 10.8 0 12.8 0 14.6 0 16 1.4 16 3.2 16 5.5 13.5 9.5 8 14Z' fill='%23f27ba4'/><path transform='translate(118,102) scale(0.75)' d='M8 14C2.5 9.5 0 5.5 0 3.2 0 1.4 1.4 0 3.2 0 5.2 0 6.8 1 8 2.8 9.2 1 10.8 0 12.8 0 14.6 0 16 1.4 16 3.2 16 5.5 13.5 9.5 8 14Z' fill='%23ff8fab'/><circle cx='94' cy='44' r='2.4' fill='%23ffd9a0'/><circle cx='38' cy='70' r='2' fill='%23ffffff'/><circle cx='142' cy='64' r='2.2' fill='%23ffd9a0'/><circle cx='22' cy='126' r='1.9' fill='%23ffffff'/><circle cx='84' cy='138' r='2.1' fill='%23ffd9a0'/></g></svg>");
+  --party-confetti: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'><g opacity='0.4'><path transform='translate(16,20) scale(1.2)' d='M8 14C2.5 9.5 0 5.5 0 3.2 0 1.4 1.4 0 3.2 0 5.2 0 6.8 1 8 2.8 9.2 1 10.8 0 12.8 0 14.6 0 16 1.4 16 3.2 16 5.5 13.5 9.5 8 14Z' fill='%23ef9dbb'/><path transform='translate(128,14) scale(0.85)' d='M8 14C2.5 9.5 0 5.5 0 3.2 0 1.4 1.4 0 3.2 0 5.2 0 6.8 1 8 2.8 9.2 1 10.8 0 12.8 0 14.6 0 16 1.4 16 3.2 16 5.5 13.5 9.5 8 14Z' fill='%23c2326b'/><path transform='translate(60,102) scale(1.45)' d='M8 14C2.5 9.5 0 5.5 0 3.2 0 1.4 1.4 0 3.2 0 5.2 0 6.8 1 8 2.8 9.2 1 10.8 0 12.8 0 14.6 0 16 1.4 16 3.2 16 5.5 13.5 9.5 8 14Z' fill='%23f5c0d4'/><path transform='translate(134,116) scale(0.8)' d='M8 14C2.5 9.5 0 5.5 0 3.2 0 1.4 1.4 0 3.2 0 5.2 0 6.8 1 8 2.8 9.2 1 10.8 0 12.8 0 14.6 0 16 1.4 16 3.2 16 5.5 13.5 9.5 8 14Z' fill='%23fadbe6'/><circle cx='104' cy='48' r='2.6' fill='%23f9d3e0'/><circle cx='42' cy='78' r='2.1' fill='%23ffffff'/><circle cx='156' cy='70' r='2.3' fill='%23f9d3e0'/><circle cx='24' cy='140' r='2' fill='%23ffffff'/><circle cx='92' cy='150' r='2.2' fill='%23f9d3e0'/><path transform='translate(76,44) scale(0.55)' d='M8 14C2.5 9.5 0 5.5 0 3.2 0 1.4 1.4 0 3.2 0 5.2 0 6.8 1 8 2.8 9.2 1 10.8 0 12.8 0 14.6 0 16 1.4 16 3.2 16 5.5 13.5 9.5 8 14Z' fill='%23e7c48c'/></g></svg>");
 }
 
 /* ---- 💗 Love: the parts of the app that are not emoji ----
    The icon swap in app.js handles everything that is a character; this is the rest —
-   the four SVG nav icons, the send button and the message bubbles. All of it is
-   scoped to [data-skin="love"], so turning the skin off restores the app exactly. */
+   nav icons, the send button, bubbles, rings and the small romantic touches. Everything
+   is scoped to [data-skin="love"], so turning the skin off restores the app exactly. */
 html[data-skin="love"] .bottom-nav-btn svg { color: var(--t-accent); }
-html[data-skin="love"] .bottom-nav-btn.active svg { animation: love-nav-beat 2.4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { html[data-skin="love"] .bottom-nav-btn.active svg { animation: none; } }
-@keyframes love-nav-beat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.14); } 24% { transform: scale(1); } }
+html[data-skin="love"] .bottom-nav-btn.active svg { color: var(--t-accent-strong); }
 
-/* the send button becomes a letter, and gives a little beat */
-html[data-skin="love"] #send-btn { color: var(--t-accent-ink); }
-html[data-skin="love"] #send-btn:not([disabled]) { animation: love-nav-beat 2.8s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { html[data-skin="love"] #send-btn:not([disabled]) { animation: none; } }
+/* The send control becomes a soft rose jewel with a warm halo. */
+html[data-skin="love"] #send-btn {
+  color: var(--t-accent-ink);
+  background: var(--party-grad) !important;
+  box-shadow: 0 6px 18px var(--t-accent-glow), inset 0 1px 0 rgba(255,255,255,.28) !important;
+}
+html[data-skin="love"] #send-btn:not(:disabled):hover {
+  box-shadow: 0 8px 24px var(--t-accent-glow), inset 0 1px 0 rgba(255,255,255,.34) !important;
+}
 
-/* your own messages carry a heart in the corner */
+/* My bubbles: soft baby-pink with deep-berry text (readable), plus a corner heart. */
 html[data-skin="love"] .msg-bubble.mine { position: relative; }
 html[data-skin="love"] .msg-bubble.mine::after {
   content: "💗"; position: absolute; right: -5px; bottom: -6px;
@@ -1078,37 +1125,208 @@ html[data-skin="love"] .msg-bubble.mine::after {
 }
 html[data-skin="love"] .msg-bubble.mine.deleted::after { content: none; }
 
+/* Their bubbles get a faint rose edge so the two sides feel related, not mixed. */
+html[data-skin="love"] .msg-bubble.theirs {
+  border-color: color-mix(in srgb, var(--t-accent) 18%, var(--t-border)) !important;
+  box-shadow: 0 2px 10px rgba(140,42,84,.07);
+}
+html[data-theme="dark"][data-skin="love"] .msg-bubble.theirs {
+  box-shadow: 0 2px 12px rgba(0,0,0,.28);
+}
+
+/* Read ticks: deep berry on the pink bubble so they stay readable. */
+html[data-skin="love"] .msg-bubble.mine .read-ticks.read { color: #8d2f52; }
+html[data-skin="love"] .msg-bubble.mine .msg-time { color: rgba(75,26,47,.72); }
+html[data-skin="love"] .msg-bubble.mine .edited-tag,
+html[data-skin="love"] .msg-bubble.mine .forwarded-tag,
+html[data-skin="love"] .msg-bubble.mine .disappear-tag { color: rgba(75,26,47,.72); }
+
+/* Grouped bubbles keep the same gradient, just a tighter corner. */
+html[data-skin="love"] .msg-row.grouped .msg-bubble.mine { background: var(--party-grad); }
+
 /* a slow heartbeat on the brand mark, so the app feels alive */
 html[data-skin="love"] .brand-lockup::after,
 html[data-skin="love"] .auth-mobile-brand::before {
   filter: drop-shadow(0 0 6px var(--t-accent-glow));
 }
-/* ---- 💗 love, extra romantic: their name in soft handwriting + a little heart, and gently floating hearts ---- */
+/* ---- 💗 love: a soft handwritten chat name; decorations stay still during use ---- */
 .love-hearts { display: none; }
 html[data-skin="love"] #chat-name {
   font-family: 'Caveat', 'Segoe Script', 'Brush Script MT', cursive;
   font-size: 1.25em; font-weight: 600; line-height: 1.05; color: var(--t-accent); letter-spacing: 0;
 }
 html[data-skin="love"] #chat-name::after { content: " 💗"; font-size: .7em; }
-html[data-skin="love"] .love-hearts { display: block; position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
-html[data-skin="love"] .love-hearts span {
-  position: absolute; bottom: -34px; left: 0; opacity: 0; will-change: transform, opacity;
-  animation: love-drift linear infinite;
+
+/* The chat header sits under the rose stripe with a warm wash and a gold hairline.
+   Doubled attribute selector so it still wins over the later neutral chat-header rule. */
+html[data-theme][data-skin="love"] .chat-header {
+  background:
+    var(--party-stripe) top / 100% 3px no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--t-accent) 7%, var(--t-surface)), var(--t-surface));
+  border-bottom-color: color-mix(in srgb, var(--love-gold) 26%, var(--t-border));
 }
-html[data-skin="love"] .love-hearts span:nth-child(1) { left: 6%;  font-size: 17px; animation-duration: 15s; animation-delay: 0s; }
-html[data-skin="love"] .love-hearts span:nth-child(2) { left: 21%; font-size: 12px; animation-duration: 20s; animation-delay: -7s; }
-html[data-skin="love"] .love-hearts span:nth-child(3) { left: 44%; font-size: 14px; animation-duration: 23s; animation-delay: -13s; }
-html[data-skin="love"] .love-hearts span:nth-child(4) { left: 63%; font-size: 11px; animation-duration: 18s; animation-delay: -4s; }
-html[data-skin="love"] .love-hearts span:nth-child(5) { left: 80%; font-size: 19px; animation-duration: 25s; animation-delay: -10s; }
-html[data-skin="love"] .love-hearts span:nth-child(6) { left: 92%; font-size: 13px; animation-duration: 21s; animation-delay: -16s; }
-@keyframes love-drift {
-  0%   { transform: translate3d(0,0,0) rotate(0deg) scale(1); opacity: 0; }
-  10%  { opacity: .14; }
-  50%  { transform: translate3d(16px,-52vh,0) rotate(16deg) scale(1.06); }
-  90%  { opacity: .10; }
-  100% { transform: translate3d(-12px,-114vh,0) rotate(-12deg) scale(1.12); opacity: 0; }
+html[data-theme][data-skin="love"] .chat-header > .avatar {
+  box-shadow: 0 0 0 2px var(--t-surface), 0 0 0 4px color-mix(in srgb, var(--love-gold) 55%, transparent);
 }
-@media (prefers-reduced-motion: reduce) { html[data-skin="love"] .love-hearts { display: none; } }
+
+/* Active chat row: rose wash and a gold left edge instead of the neutral accent. */
+html[data-theme][data-skin="love"] .chat-row.active {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--t-accent) 12%, transparent), transparent 78%);
+  box-shadow: inset 3px 0 0 var(--love-gold);
+}
+html[data-skin="love"] .chat-row:hover { background: color-mix(in srgb, var(--t-accent) 6%, var(--t-surface-2)); }
+
+/* Unread dot + chip stay berry, but the halo is warm gold so it reads "you have love waiting". */
+html[data-skin="love"] .chat-row-trailing .chat-row-unread-dot {
+  background: var(--t-accent);
+  box-shadow: 0 0 0 3px var(--love-gold-soft);
+}
+
+/* Date dividers become a delicate ribbon. */
+html[data-skin="love"] .date-divider {
+  background: linear-gradient(180deg, var(--t-surface-2), color-mix(in srgb, var(--t-accent) 7%, var(--t-surface-2)));
+  border-color: color-mix(in srgb, var(--t-accent) 18%, var(--t-border));
+  color: var(--t-text-2);
+}
+
+/* The composer gets a rose outline that warms up as you focus it. */
+html[data-skin="love"] .composer { border-color: color-mix(in srgb, var(--t-accent) 26%, var(--t-border)); }
+html[data-skin="love"] .composer:focus-within {
+  border-color: var(--t-accent);
+  box-shadow: 0 0 0 3px var(--t-accent-soft), 0 10px 30px rgba(140,42,84,.12);
+}
+
+/* Pinned banner + reply preview: gold hairline, rose wash. */
+html[data-skin="love"] .pinned-banner,
+html[data-skin="love"] .reply-preview {
+  background: color-mix(in srgb, var(--t-accent) 6%, var(--t-surface-2));
+  border-color: color-mix(in srgb, var(--love-gold) 30%, var(--t-border));
+}
+
+/* Filter chips get a soft rose glow when active. */
+html[data-skin="love"] .chip.active {
+  background: var(--party-grad);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 16px var(--t-accent-glow);
+}
+
+/* Avatars and story rings glow in rose + gold, like a locket. */
+html[data-skin="love"] .story-ring.unseen {
+  background: conic-gradient(from 200deg, var(--t-accent), var(--love-gold), var(--t-accent-strong), var(--love-gold), var(--t-accent));
+}
+html[data-skin="love"] .avatar.small.clickable,
+html[data-skin="love"] #avatar-me {
+  box-shadow: 0 0 0 2px var(--t-surface), 0 0 0 4px color-mix(in srgb, var(--love-gold) 60%, transparent);
+}
+
+/* "typing…" reads warm rather than clinical. */
+html[data-skin="love"] .chat-meta.typing { color: var(--t-accent-strong); }
+html[data-skin="love"] .chat-meta.typing::after { content: " 💗"; font-size: .9em; }
+
+/* Selection highlight is a very light rose instead of a hard block. */
+html[data-skin="love"] ::selection { background: color-mix(in srgb, var(--t-accent) 22%, transparent); }
+
+/* A gentle heartbeat on the empty-state hearts (honours reduced motion below). */
+@keyframes love-heartbeat {
+  0%, 100% { transform: scale(1); }
+  8%       { transform: scale(1.14); }
+  16%      { transform: scale(1); }
+  24%      { transform: scale(1.09); }
+  32%      { transform: scale(1); }
+}
+html[data-skin="love"] .empty-state .empty-icon::before,
+html[data-skin="love"] .empty-state .empty-icon::after {
+  animation: love-heartbeat 3.6s ease-in-out infinite;
+}
+html[data-skin="love"] .empty-state .empty-icon::after { animation-delay: -1.8s; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="love"] .empty-state .empty-icon::before,
+  html[data-skin="love"] .empty-state .empty-icon::after { animation: none; }
+}
+
+/* The thread background: a faint blush wash over the heart sprinkle. */
+html[data-theme][data-skin="love"] .messages,
+html[data-theme][data-skin="love"] #messages {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--t-bg) 56%, transparent), color-mix(in srgb, var(--t-bg) 56%, transparent)),
+    radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--t-accent) 7%, transparent), transparent 62%),
+    var(--party-confetti);
+  background-size: auto, auto, 180px 180px;
+}
+
+/* ---- 💗 the rest of the app should feel like the letter ----
+   Small, cheap touches: a warmer scrollbar, softer bubbles, a heartbeat on the
+   typing dots, a rose presence glow, and a gentler message entrance. All scoped
+   to the Love skin so nothing else changes. */
+
+/* her scrollbar is a thin rose ribbon */
+html[data-theme][data-skin="love"] .messages::-webkit-scrollbar-thumb,
+html[data-theme][data-skin="love"] .chat-list::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(211,92,143,.42), rgba(168,118,44,.30));
+  border-radius: 999px;
+}
+
+/* own bubbles: a very soft inner glow so they look lit, not flat */
+html[data-skin="love"] .msg-bubble.mine {
+  box-shadow:
+    0 3px 12px rgba(178,50,104,.16),
+    inset 0 1px 0 rgba(255,255,255,.62) !important;
+}
+html[data-theme="dark"][data-skin="love"] .msg-bubble.mine {
+  box-shadow:
+    0 3px 14px rgba(0,0,0,.32),
+    inset 0 1px 0 rgba(255,255,255,.18) !important;
+}
+
+/* the moment a bubble lands, it settles instead of snapping */
+html[data-skin="love"] .msg-row.message-enter { animation: love-message-in .28s cubic-bezier(.2,.9,.25,1) both; }
+@keyframes love-message-in {
+  from { opacity: 0; transform: translateY(6px) scale(.975); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* a new message you received glows once, so it is easy to spot */
+html[data-skin="love"] .msg-row.theirs.message-enter .msg-bubble {
+  animation: love-bubble-glow 1.5s ease-out 1;
+}
+@keyframes love-bubble-glow {
+  0%   { box-shadow: 0 0 0 0 rgba(211,92,143,.45); }
+  100% { box-shadow: 0 0 0 10px rgba(211,92,143,0); }
+}
+
+/* "typing…" breathes gently instead of blinking */
+html[data-skin="love"] .chat-meta.typing {
+  animation: love-typing-pulse 2.2s ease-in-out infinite;
+}
+@keyframes love-typing-pulse {
+  0%, 100% { opacity: .72; }
+  50%      { opacity: 1; }
+}
+
+/* online presence gets a rose halo instead of a flat dot */
+html[data-skin="love"] .presence-dot.online {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-accent) 18%, transparent),
+              0 0 8px rgba(211,92,143,.55);
+}
+
+/* the reaction row curls a little when it appears */
+html[data-skin="love"] .reaction-pill { transition: transform .16s ease, box-shadow .16s ease; }
+html[data-skin="love"] .reaction-pill:hover { transform: translateY(-1px) scale(1.04); }
+
+/* her own avatar in the sidebar gets a soft rose breathe, not a static ring */
+html[data-skin="love"] #avatar-me { animation: love-avatar-breathe 6s ease-in-out infinite; }
+@keyframes love-avatar-breathe {
+  0%, 100% { box-shadow: 0 0 0 2px var(--t-surface), 0 0 0 4px color-mix(in srgb, var(--love-gold) 45%, transparent); }
+  50%      { box-shadow: 0 0 0 2px var(--t-surface), 0 0 0 5px color-mix(in srgb, var(--love-gold) 72%, transparent), 0 0 16px rgba(232,192,136,.42); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="love"] .msg-row.message-enter,
+  html[data-skin="love"] .msg-row.theirs.message-enter .msg-bubble,
+  html[data-skin="love"] .chat-meta.typing,
+  html[data-skin="love"] #avatar-me { animation: none; }
+}
 
 
 /* confetti sprinkled over the app background (tiny SVG, data URI) — same rules for any active skin */
@@ -1150,7 +1368,7 @@ html[data-skin] .empty-state .empty-icon::after { right: -46px; animation-delay:
 @keyframes party-float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-12px) rotate(5deg); } }
 
 /* gradient for my bubbles, the send button, primary buttons and the FAB */
-html[data-skin] .msg-row.mine .msg-bubble, html[data-skin] .msg-bubble.mine { background: var(--party-grad); color: #fff; }
+html[data-skin] .msg-row.mine .msg-bubble, html[data-skin] .msg-bubble.mine { background: var(--party-bubble-grad, var(--party-grad)); color: var(--party-bubble-text, #fff); }
 html[data-skin] .send-btn, html[data-skin] .fab, html[data-skin] .button:not(.secondary):not(.ghost):not(.danger),
 html[data-skin] #screen-login .tab-btn.active, html[data-skin] .modal-tabs .tab-btn.active,
 html[data-skin] .bottom-nav-btn.active::before { background: var(--party-grad) !important; color: #fff !important; }
@@ -1183,6 +1401,190 @@ html[data-skin] .chat-panel {
   background-color: var(--t-bg);
   background-image: linear-gradient(color-mix(in srgb, var(--t-bg) 58%, transparent), color-mix(in srgb, var(--t-bg) 58%, transparent)), var(--party-confetti);
   background-size: auto, 160px 160px;
+}
+
+/* =====================================================================
+   🎨 Skin depth layer (v127)
+   =====================================================================
+   Until now every festive skin was *only a palette*: it recoloured the app
+   but every bubble, button, ring and divider stayed the generic shape. The
+   Love skin was the one exception, with ~32 rules of its own.
+
+   This block gives the other nine skins the same kind of presence without
+   either (a) touching the Love skin, or (b) repeating thirty rules nine times.
+   The trick is a *companion colour* per skin (--skin-alt): a second hue that
+   already belongs to that festival (gold for Eid, crimson for Victory Day,
+   spring-leaf for Falgun...). One set of rules, driven by those two tokens,
+   then dresses the whole app in that skin's own two-colour voice.
+
+   Everything is scoped to html[data-skin="x"]:not([data-skin="love"]), so the
+   Love skin keeps its hand-written treatment exactly as it is.
+   ===================================================================== */
+
+/* ---- 1. the companion colour for each skin ---- */
+html[data-skin="birthday"] {
+  --skin-alt: #ffb703;              /* candle gold */
+  --skin-alt-soft: rgba(255,183,3,.20);
+  --skin-bubble-edge: rgba(192,26,179,.22);
+}
+html[data-skin="eid"] {
+  --skin-alt: #d4af37;              /* Eid gold */
+  --skin-alt-soft: rgba(212,175,55,.22);
+  --skin-bubble-edge: rgba(28,128,70,.22);
+}
+html[data-skin="eid-adha"] {
+  --skin-alt: #c9a227;              /* sacrificial gold */
+  --skin-alt-soft: rgba(201,162,39,.22);
+  --skin-bubble-edge: rgba(75,63,184,.22);
+}
+html[data-skin="pohela-boishakh"] {
+  --skin-alt: #1b7a4b;              /* halkhata leaf green */
+  --skin-alt-soft: rgba(27,122,75,.20);
+  --skin-bubble-edge: rgba(205,56,10,.22);
+}
+html[data-skin="pohela-falgun"] {
+  --skin-alt: #7fb069;              /* new spring leaf */
+  --skin-alt-soft: rgba(127,176,105,.22);
+  --skin-bubble-edge: rgba(154,102,10,.22);
+}
+html[data-skin="language-day"] {
+  --skin-alt: #6b6760;              /* ink grey, deliberately restrained */
+  --skin-alt-soft: rgba(107,103,96,.18);
+  --skin-bubble-edge: rgba(179,38,30,.20);
+}
+html[data-skin="victory-day"] {
+  --skin-alt: #c8102e;              /* the flag's red disc */
+  --skin-alt-soft: rgba(200,16,46,.20);
+  --skin-bubble-edge: rgba(81,121,33,.22);
+}
+html[data-skin="independence-day"] {
+  --skin-alt: #006a4e;              /* the flag's green field */
+  --skin-alt-soft: rgba(0,106,78,.20);
+  --skin-bubble-edge: rgba(200,16,46,.22);
+}
+html[data-skin="winter"] {
+  --skin-alt: #8fd3ff;              /* frost blue */
+  --skin-alt-soft: rgba(143,211,255,.24);
+  --skin-bubble-edge: rgba(19,107,224,.20);
+}
+
+/* ---- 2. chat header: the skin's stripe plus a companion hairline ---- */
+html[data-skin]:not([data-skin="love"]) .chat-header {
+  border-bottom-color: color-mix(in srgb, var(--skin-alt) 30%, var(--t-border));
+}
+html[data-skin]:not([data-skin="love"]) .chat-header > .avatar {
+  box-shadow: 0 0 0 2px var(--t-surface),
+              0 0 0 4px color-mix(in srgb, var(--skin-alt) 55%, transparent);
+}
+
+/* ---- 3. the active chat row gets the companion edge, not a flat wash ---- */
+html[data-theme][data-skin]:not([data-skin="love"]) .chat-row.active {
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--t-accent) 13%, transparent),
+    transparent 78%);
+  box-shadow: inset 3px 0 0 var(--skin-alt);
+}
+html[data-skin]:not([data-skin="love"]) .chat-row:hover {
+  background: color-mix(in srgb, var(--t-accent) 6%, var(--t-surface-2));
+}
+
+/* ---- 4. bubbles: my side keeps the skin gradient, theirs gains a quiet edge ---- */
+html[data-skin]:not([data-skin="love"]) .msg-bubble.mine {
+  box-shadow:
+    0 3px 12px color-mix(in srgb, var(--t-accent) 22%, transparent),
+    inset 0 1px 0 rgba(255,255,255,.42);
+}
+html[data-theme="dark"][data-skin]:not([data-skin="love"]) .msg-bubble.mine {
+  box-shadow:
+    0 3px 14px rgba(0,0,0,.34),
+    inset 0 1px 0 rgba(255,255,255,.14);
+}
+html[data-skin]:not([data-skin="love"]) .msg-bubble.theirs {
+  border-color: var(--skin-bubble-edge) !important;
+}
+/* a received bubble announces itself once, in the companion colour */
+html[data-skin]:not([data-skin="love"]) .msg-row.theirs.message-enter .msg-bubble {
+  animation: skin-bubble-glow 1.5s ease-out 1;
+}
+@keyframes skin-bubble-glow {
+  0%   { box-shadow: 0 0 0 0 var(--skin-alt-soft); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+
+/* ---- 5. unread dots and story rings wear the companion colour ---- */
+html[data-skin]:not([data-skin="love"]) .chat-row-trailing .chat-row-unread-dot {
+  background: var(--t-accent);
+  box-shadow: 0 0 0 3px var(--skin-alt-soft);
+}
+html[data-skin]:not([data-skin="love"]) .story-ring.unseen {
+  background: conic-gradient(from 200deg,
+    var(--t-accent), var(--skin-alt), var(--t-accent-strong),
+    var(--skin-alt), var(--t-accent));
+}
+html[data-skin]:not([data-skin="love"]) .avatar.small.clickable,
+html[data-skin]:not([data-skin="love"]) #avatar-me {
+  box-shadow: 0 0 0 2px var(--t-surface),
+              0 0 0 4px color-mix(in srgb, var(--skin-alt) 60%, transparent);
+}
+
+/* ---- 6. the composer warms up in the skin's own colour on focus ---- */
+html[data-skin]:not([data-skin="love"]) .composer {
+  border-color: color-mix(in srgb, var(--t-accent) 24%, var(--t-border));
+}
+html[data-skin]:not([data-skin="love"]) .composer:focus-within {
+  border-color: var(--t-accent);
+  box-shadow: 0 0 0 3px var(--t-accent-soft),
+              0 10px 30px color-mix(in srgb, var(--t-accent) 16%, transparent);
+}
+
+/* ---- 7. date dividers, pinned banner and reply preview join in ---- */
+html[data-skin]:not([data-skin="love"]) .date-divider {
+  background: linear-gradient(180deg,
+    var(--t-surface-2),
+    color-mix(in srgb, var(--t-accent) 7%, var(--t-surface-2)));
+  border-color: color-mix(in srgb, var(--t-accent) 16%, var(--t-border));
+}
+html[data-skin]:not([data-skin="love"]) .pinned-banner,
+html[data-skin]:not([data-skin="love"]) .reply-preview {
+  background: color-mix(in srgb, var(--t-accent) 6%, var(--t-surface-2));
+  border-color: color-mix(in srgb, var(--skin-alt) 32%, var(--t-border));
+}
+
+/* ---- 8. active chip, scrollbar and "typing…" all speak the same language ---- */
+html[data-skin]:not([data-skin="love"]) .chip.active {
+  box-shadow: 0 6px 16px var(--t-accent-glow);
+}
+html[data-theme][data-skin]:not([data-skin="love"]) .messages::-webkit-scrollbar-thumb,
+html[data-theme][data-skin]:not([data-skin="love"]) .chat-list::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--t-accent) 40%, transparent),
+    color-mix(in srgb, var(--skin-alt) 34%, transparent));
+  border-radius: 999px;
+}
+html[data-skin]:not([data-skin="love"]) .chat-meta.typing {
+  color: var(--t-accent-strong);
+}
+
+/* ---- 9. motion: gentle, and switched off for anyone who asks ---- */
+html[data-skin]:not([data-skin="love"]) .msg-row.message-enter {
+  animation: skin-message-in .28s cubic-bezier(.2,.9,.25,1) both;
+}
+@keyframes skin-message-in {
+  from { opacity: 0; transform: translateY(6px) scale(.975); }
+  to   { opacity: 1; transform: none; }
+}
+html[data-skin]:not([data-skin="love"]) #avatar-me {
+  animation: skin-avatar-idle 7s ease-in-out infinite;
+}
+@keyframes skin-avatar-idle {
+  0%, 100% { box-shadow: 0 0 0 2px var(--t-surface), 0 0 0 4px color-mix(in srgb, var(--skin-alt) 45%, transparent); }
+  50%      { box-shadow: 0 0 0 2px var(--t-surface), 0 0 0 5px color-mix(in srgb, var(--skin-alt) 72%, transparent), 0 0 14px var(--skin-alt-soft); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin]:not([data-skin="love"]) .msg-row.message-enter,
+  html[data-skin]:not([data-skin="love"]) .msg-row.theirs.message-enter .msg-bubble,
+  html[data-skin]:not([data-skin="love"]) #avatar-me { animation: none; }
 }
 
 /* ---- 🎂 Birthday theme: owner controls (Owner dashboard) ---- */
@@ -1688,7 +2090,11 @@ html[data-theme] .chat-view:not(.hidden) { animation: pol-view-in .26s cubic-bez
   html[data-theme] .sidebar.hide-mobile { display: flex; width: 300px; min-width: 300px; border-right: 1px solid var(--t-border); }
   html[data-theme] .sidebar.hide-mobile ~ .bottom-nav,
   html[data-theme] .sidebar.hide-mobile ~ .fab { display: grid; }
-  html[data-theme] .sidebar.hide-mobile .chat-list { padding-bottom: 16px; }
+  /* The landscape nav is fixed over the full viewport, so it covers the bottom of
+     the *sidebar list* too, not only the conversation. A 16px reserve left the
+     last conversation 91.7px under the nav (measured 844x390 and 932x430, every
+     skin) - the list could not be scrolled clear of it. */
+  html[data-theme] .sidebar.hide-mobile .chat-list { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
   /* The landscape nav is fixed over the full viewport. Keep the in-flow chat
      composer above it and leave enough room for the last message to scroll clear. */
   html[data-theme] .chat-panel { padding-bottom: calc(58px + env(safe-area-inset-bottom)); box-sizing: border-box; }
@@ -2005,5 +2411,29 @@ html[data-theme] .empty-copy { max-width: 38ch; }
   html[data-theme] .chat-panel { padding-bottom: 0; }
   html[data-theme] .composer-attachment-options {
     max-height: calc(var(--visual-viewport-height, 100dvh) - 123px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+
+/* BUG-008 / BUG-010: later skin layout rules reset .chat-list padding to 18px,
+   silently removing the phone and landscape clearance declared above. Keep the
+   floating controls' reserve as the final word for every skin.
+
+   The reserve used to be scoped `:not([data-skin="love"])` on the belief that
+   Love's hand-written block owned its own padding. It does not: Love declares no
+   .chat-list padding at all, so on a phone the list kept 18px and the last
+   conversation row sat 86-112px underneath the fixed nav + FAB (measured 320,
+   375, 414, 601, 661, 720 wide). Layout clearance is not skin styling - every
+   skin needs it - so the rule is unscoped here. */
+@media (max-width: 720px) {
+  html[data-theme] .chat-list {
+    padding-bottom: calc(142px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1024px) {
+  html[data-theme] .chat-list {
+    padding-bottom: calc(120px + env(safe-area-inset-bottom));
+  }
+  html[data-theme] .sidebar.hide-mobile .chat-list {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
   }
 }

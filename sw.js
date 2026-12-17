@@ -176,8 +176,49 @@
 //      excluded from the cache exactly like /.netlify/* always was. Same shell files.
 // v89: adds the Cloudflare API proxy (server-side file); no client logic changed.
 // v90: server-only upload-signature and verification-auth repair; client logic unchanged.
-// v111: Manage Users cards/search states, modal keyboard fixes and draft feedback.
-const CACHE_NAME = "betachat-shell-v111";
+// v113: signup form labels, inline validation and short-viewport scrolling.
+// v114: baby-pink Love palette; stable message and typing/presence updates,
+//       reserved send feedback, and silent automatic draft save/recovery.
+// v115: repair a Bot chat whose members map lost the account (empty thread,
+//       every send refused), and name the real reason when a send is refused.
+// v116: hide the "Bot is working…" / "Stop Bot" status row; show "typing…"
+//       in the chat header while the Bot is replying, like WhatsApp.
+// v117: incremental DOM patching for messages, chat list, header and avatars so
+//       live updates stop rebuilding unchanged nodes and flickering the chat.
+// v118: editing, search and scroll fixes on top of the incremental renderer —
+//       an ending edit restores the message, search parks hidden rows instead of
+//       destroying them, older pages no longer jump to the bottom, and a pinned
+//       message that is gone is not re-fetched on every repaint.
+// v119: never carry the previous conversation's name/avatar/presence into a new
+//       chat (the header signature cache leaked across chats), open a new DM with
+//       its record already in hand, and a phone-only comfort pass.
+// v120: the Love theme becomes a full romantic palette — rose/blush surfaces,
+//       champagne-gold secondary accents, warm glows, ribbon dividers, a rose
+//       composer, a heartbeat on the empty state, and gold read ticks.
+// v121: baby-pink Love bubbles, the owner-only 💍 partner tag (public badge,
+//       owner-only write, enforced in code and in the database rules).
+// v122: the tag becomes a felt moment — a one-time "you were tagged" card with
+//       confetti and chime, a mutual mark on the owner's own name, and a private
+//       gold ring plus "tagged by" line that only the tagged person sees.
+// v123: she is his wife, not a tagged account — the label is gone, her name simply
+//       carries his beside a small heart, her Love theme starts on its own, and the
+//       moment card is a signed little love letter she can decline.
+// v124: the moment becomes a keepsake — a sealed letter with a wax-stamp ring,
+//       drifting petals, a breathing glow and a handwritten dedication.
+// v125: the letter gains gold-foil shimmer, twinkling sparkles and a staged
+//       entrance; the whole Love skin gets softer bubbles, a rose scrollbar,
+//       a breathing avatar, a gentle typing pulse and a settling message arrival.
+// v126: the bond becomes private — only the owner and she may draw it; every
+//       other account sees her name exactly as it always was.
+// v127: the nine festive skins stop being palettes. A shared depth layer gives
+//       each one a companion colour, tinted bubbles, a companion-ringed avatar,
+//       a skin-coloured scrollbar and a gentle entrance. Love is untouched.
+// v128: three measured layout defects — the Love skin's list ended under the fixed
+//       nav + FAB on every phone width, the landscape sidebar list ended under the
+//       nav, and landscape phones wider than 900px pushed received-message actions
+//       off-screen again.
+// v129: restrained auth/chat transitions and a quieter composer focus state.
+const CACHE_NAME = "betachat-shell-v129";
 const SHELL_URLS = [
   "./",
   "./index.html",

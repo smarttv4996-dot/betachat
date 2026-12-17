@@ -1,16 +1,20 @@
+function safeStorageGet(key) {
+  try { return localStorage.getItem(key); } catch (_) { return null; }
+}
+
 // ---------- theme (applied immediately, before anything else renders) ----------
 (function () {
   // Dark is the default look; light mode is remembered when the user picks it.
-  const light = localStorage.getItem("betachat-theme") === "light";
+  const light = safeStorageGet("betachat-theme") === "light";
   document.documentElement.setAttribute("data-theme", light ? "light" : "dark");
   // Professional / Native style (Settings → Style, or the one-time welcome picker).
   // Native (friendly green) is the default; Professional (clean corporate blue) is opt-in.
-  document.documentElement.setAttribute("data-style", localStorage.getItem("betachat-style") === "professional" ? "professional" : "native");
-  if (!localStorage.getItem("betachat-style-seen")) window.__betachatStyleFirstRun = true;
+  document.documentElement.setAttribute("data-style", safeStorageGet("betachat-style") === "professional" ? "professional" : "native");
+  if (!safeStorageGet("betachat-style-seen")) window.__betachatStyleFirstRun = true;
   // The Birthday theme is a skin on top of dark/light (see css/theme.css).
   // Either the user picked it, or the owner switched it on for them (remembered so there is no flash before the database answers).
   const d0 = new Date(), today0 = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0") + "-" + String(d0.getDate()).padStart(2, "0");
-  if (localStorage.getItem("betachat-skin") === "birthday" || localStorage.getItem("betachat-skin-owner") === "on" || localStorage.getItem("betachat-skin-auto") === today0) {
+  if (safeStorageGet("betachat-skin") === "birthday" || safeStorageGet("betachat-skin-owner") === "on" || safeStorageGet("betachat-skin-auto") === today0) {
     document.documentElement.setAttribute("data-skin", "birthday");
   } else {
     // Festive skins (Eid, Pohela Boishakh, Victory Day, Winter) — same idea as the
@@ -18,8 +22,8 @@
     // one on for this person (remembered as the actual skin name), or they picked one
     // themselves last time.
     const FESTIVE_NAMES0 = ["eid", "eid-adha", "pohela-falgun", "language-day", "independence-day", "pohela-boishakh", "victory-day", "winter", "love", "neon", "glass", "midnight"];
-    const forced0 = localStorage.getItem("betachat-festive-skin-owner");
-    const mine0 = localStorage.getItem("betachat-festive-skin");
+    const forced0 = safeStorageGet("betachat-festive-skin-owner");
+    const mine0 = safeStorageGet("betachat-festive-skin");
     // 💗 Love may only paint this early when an OWNER put it there — the forced slot is
     // written from festiveSkin/, which only an owner controls. A member's own stored pick
     // must never boot-paint Love: at this point the script cannot know who is signed in,
@@ -33,7 +37,7 @@
   // Birthday/festive skins bring their own palette. Computed inline so there's no flash
   // of the default mint before the rest of the script runs.
   if (!document.documentElement.hasAttribute("data-skin")) {
-    const accent0 = document.documentElement.getAttribute("data-style") === "professional" ? "#2563eb" : localStorage.getItem("betachat-accent");
+    const accent0 = document.documentElement.getAttribute("data-style") === "professional" ? "#2563eb" : safeStorageGet("betachat-accent");
     if (accent0 && /^#[0-9a-fA-F]{6}$/.test(accent0)) {
       const m0 = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(accent0);
       const r0 = parseInt(m0[1], 16), g0 = parseInt(m0[2], 16), b0 = parseInt(m0[3], 16);
@@ -88,14 +92,35 @@ function calendarDay() {
   if (now - calendarDayCache.at > 60000) calendarDayCache = { at: now, key: new Date(now).toDateString() };
   return calendarDayCache.key;
 }
+function validTimestampMs(value) {
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  if (typeof value === "string" && !value.trim()) return null;
+  const timestamp = Number(value);
+  if (!Number.isFinite(timestamp) || timestamp <= 0 || !Number.isFinite(new Date(timestamp).getTime())) return null;
+  return timestamp;
+}
 function timeLabel(ts) {
-  const key = Math.floor(ts / 60000) + "|" + calendarDay();
+  const timestamp = validTimestampMs(ts);
+  if (timestamp === null) return "Date unavailable";
+  const d = new Date(timestamp);
+  const key = Math.floor(timestamp / 60000) + "|" + calendarDay();
   const hit = timeLabelCache.get(key);
   if (hit !== undefined) return hit;
-  const d = new Date(ts);
-  const label = d.toDateString() === calendarDayCache.key
-    ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : d.toLocaleDateString([], { month: "short", day: "numeric" });
+  const now = new Date();
+  const dayNumber = (date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+  const daysAgo = dayNumber(now) - dayNumber(d);
+  let label;
+  if (daysAgo === 0) {
+    label = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } else if (daysAgo === 1) {
+    label = "Yesterday";
+  } else if (daysAgo > 1 && daysAgo < 7) {
+    label = d.toLocaleDateString([], { weekday: "short" });
+  } else {
+    const options = { month: "short", day: "numeric" };
+    if (d.getFullYear() !== now.getFullYear()) options.year = "numeric";
+    label = d.toLocaleDateString([], options);
+  }
   if (timeLabelCache.size > 400) timeLabelCache.clear();     // bounded
   timeLabelCache.set(key, label);
   return label;
@@ -376,17 +401,35 @@ function avatarInnerHtml(key, fallbackName) {
     ? `<img src="${src}" class="avatar-img" alt="" />`
     : escapeHtml(initials(p.name));
 }
-function paintAvatar(elm, key, fallbackName) {
-  const p = profileFor(key, fallbackName);
-  const src = safeImageSrc(p.avatar, "avatar");
-  if (src) {
-    elm.style.background = "transparent";
-    elm.innerHTML = `<img src="${src}" class="avatar-img" alt="" />`;
-  } else {
-    elm.style.background = p.color;
-    elm.innerHTML = "";
-    elm.textContent = initials(p.name);
+const avatarPaintCache = new WeakMap();
+function paintAvatarVisual(elm, src, color, initialsText) {
+  if (!elm) return;
+  const safeSrc = src || "";
+  const text = safeSrc ? "" : String(initialsText == null ? "" : initialsText);
+  const bg = safeSrc ? "transparent" : color;
+  const sig = safeSrc ? "img:" + safeSrc : "txt:" + bg + ":" + text;
+  // Skip identical repaints: replacing the <img> node reloads the picture and
+  // makes the header/sidebar avatar flicker on every live update.
+  if (avatarPaintCache.get(elm) === sig) {
+    const matches = safeSrc
+      ? (elm.childElementCount === 1 && elm.firstElementChild.tagName === "IMG" && elm.firstElementChild.className === "avatar-img" && elm.firstElementChild.getAttribute("src") === safeSrc.replace(/&amp;/g, "&"))
+      : (elm.childElementCount === 0 && elm.textContent === text);
+    if (matches) return;
   }
+  if (safeSrc) {
+    elm.style.background = "transparent";
+    elm.innerHTML = `<img src="${safeSrc}" class="avatar-img" alt="" />`;
+  } else {
+    elm.style.background = bg;
+    elm.innerHTML = "";
+    elm.textContent = text;
+  }
+  avatarPaintCache.set(elm, sig);
+}
+function paintAvatar(elm, key, fallbackName) {
+  if (!elm) return;
+  const p = profileFor(key, fallbackName);
+  paintAvatarVisual(elm, safeImageSrc(p.avatar, "avatar"), p.color, initials(p.name));
 }
 
 // ---------- state ----------
@@ -495,6 +538,11 @@ const profileError = el("profile-error");
 const profileSaveBtn = el("profile-save-btn");
 const profileCancelBtn = el("profile-cancel-btn");
 const profileCloseTopBtn = el("profile-close-top-btn");
+const partnerUsernameInput = el("partner-username-input");
+const partnerLinkBtn = el("partner-link-btn");
+const partnerClearBtn = el("partner-clear-btn");
+const partnerCurrent = el("partner-current");
+const partnerError = el("partner-error");
 const appLockRow = el("app-lock-row");
 const lastSeenPrivacyToggle = el("last-seen-privacy-toggle");
 const appLockToggle = el("app-lock-toggle");
@@ -1069,6 +1117,8 @@ function showApp() {
   } catch (_) {}
   paintAvatar(avatarMe, myKey(), username);
   sidebarUserName.innerHTML = escapeHtml(profileFor(myKey(), username).name) + verifiedBadgeHtml(myKey());
+  applyPartnerTagChrome();
+  applySweetheartThemeEarly();
   // Auth knows when this account was created — if today is the anniversary, celebrate
   // (guarded so a cached older shell without js/anniversaries.js still signs in).
   try { renderAnniversaryBanner(); } catch (_) {}
@@ -1089,6 +1139,9 @@ function showApp() {
         profilesCache = snap.val() || {};
         paintAvatar(avatarMe, myKey(), username);
         sidebarUserName.innerHTML = escapeHtml(profileFor(myKey(), username).name) + verifiedBadgeHtml(myKey());
+        applyPartnerTagChrome();
+        applySweetheartThemeEarly();
+        maybeShowPartnerTagMoment();
         renderChatList();
         birthdayAutopilotTick();
         renderMessages(lastRenderedMsgs);
@@ -1196,6 +1249,7 @@ function setAuthHeading(title, subtitle) {
   if (authCardSubtitle) authCardSubtitle.textContent = subtitle;
 }
 function switchAuthTab(mode) {
+  screenLogin.classList.toggle("signup-mode", mode === "signup");
   signinError.textContent = "";
   signupError.textContent = "";
   authPaneForgot.classList.add("hidden");
@@ -1205,12 +1259,16 @@ function switchAuthTab(mode) {
     setAuthHeading("Welcome back", "Sign in to pick up where you left off.");
     authTabSignin.classList.add("active");
     authTabSignup.classList.remove("active");
+    authTabSignin.setAttribute("aria-pressed", "true");
+    authTabSignup.setAttribute("aria-pressed", "false");
     authPaneSignin.classList.remove("hidden");
     authPaneSignup.classList.add("hidden");
   } else {
-    setAuthHeading("Make it yours", "Create an account and start your first conversation.");
+    setAuthHeading("Your space starts here", "Choose your details. You can sign in with your username or email.");
     authTabSignup.classList.add("active");
     authTabSignin.classList.remove("active");
+    authTabSignup.setAttribute("aria-pressed", "true");
+    authTabSignin.setAttribute("aria-pressed", "false");
     authPaneSignup.classList.remove("hidden");
     authPaneSignin.classList.add("hidden");
   }
@@ -1303,8 +1361,27 @@ function doSignIn() {
 }
 
 // ---------- sign up ----------
-signupBtn.addEventListener("click", doSignUp);
-signupPassword.addEventListener("keydown", (e) => { if (e.key === "Enter") doSignUp(); });
+authPaneSignup.addEventListener("submit", (event) => { event.preventDefault(); doSignUp(); });
+let signupErrorField = null;
+function showSignupFieldError(field, message) {
+  signupErrorField = field;
+  signupError.textContent = "";
+  const fieldError = el(field.id + "-error");
+  if (fieldError) fieldError.textContent = message;
+  field.setAttribute("aria-invalid", "true");
+  field.focus();
+  return false;
+}
+function clearSignupFieldError(field, isValid) {
+  if (signupErrorField !== field || !isValid) return;
+  const fieldError = el(field.id + "-error");
+  if (fieldError) fieldError.textContent = "";
+  field.removeAttribute("aria-invalid");
+  signupErrorField = null;
+}
+signupUsername.addEventListener("input", () => clearSignupFieldError(signupUsername, /^[a-zA-Z0-9_. -]{2,24}$/.test(signupUsername.value.trim())));
+signupEmail.addEventListener("input", () => clearSignupFieldError(signupEmail, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signupEmail.value.trim())));
+signupPassword.addEventListener("input", () => clearSignupFieldError(signupPassword, signupPassword.value.length >= 6));
 
 function doSignUp() {
   if (signupBtn.disabled || googleSigninBtn.disabled || authFlowInProgress) return;
@@ -1312,13 +1389,21 @@ function doSignUp() {
   const email = signupEmail.value.trim();
   const password = signupPassword.value;
   signupError.textContent = "";
-  if (!name) { signupError.textContent = "Choose a username."; return; }
-  if (!/^[a-zA-Z0-9_. -]{2,24}$/.test(name)) { signupError.textContent = "Use 2–24 letters, numbers, spaces, _, . or - only."; return; }
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { signupError.textContent = "Enter a valid email — it's needed to reset your password later."; return; }
-  if (!password || password.length < 6) { signupError.textContent = "Password must be at least 6 characters."; return; }
+  [signupUsername, signupEmail, signupPassword].forEach((field) => {
+    field.removeAttribute("aria-invalid");
+    const fieldError = el(field.id + "-error");
+    if (fieldError) fieldError.textContent = "";
+  });
+  signupErrorField = null;
+  if (!name) return showSignupFieldError(signupUsername, "Choose a username.");
+  if (!/^[a-zA-Z0-9_. -]{2,24}$/.test(name)) return showSignupFieldError(signupUsername, "Use 2–24 letters, numbers, spaces, _, . or - only.");
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showSignupFieldError(signupEmail, "Enter a valid email — it's needed to reset your password later.");
+  if (!password || password.length < 6) return showSignupFieldError(signupPassword, "Password must be at least 6 characters.");
   const key = keyFor(name);
-  if (RESERVED_USERNAMES.includes(key) || PROTECTED_USERNAMES.includes(key)) { signupError.textContent = "That username is reserved."; return; }
+  if (RESERVED_USERNAMES.includes(key) || PROTECTED_USERNAMES.includes(key)) return showSignupFieldError(signupUsername, "That username is reserved.");
+  const signupLabel = signupBtn.textContent;
   signupBtn.disabled = true;
+  signupBtn.textContent = "Creating account…";
   authFlowInProgress = true;
   let authCreated = false;
   // Do not use the anonymous email lookup as a registration authority. The
@@ -1345,10 +1430,11 @@ function doSignUp() {
       const user = firebase.auth().currentUser;
       return (authCreated && user ? firebase.auth().signOut().catch(() => {}) : Promise.resolve()).then(() => {
         authFlowInProgress = false;
+        signupErrorField = null;
         signupError.textContent = message;
       });
     })
-    .finally(() => { authFlowInProgress = false; signupBtn.disabled = false; });
+    .finally(() => { authFlowInProgress = false; signupBtn.disabled = false; signupBtn.textContent = signupLabel; });
 }
 
 // ---------- Google sign-in ----------
@@ -1625,6 +1711,7 @@ function refreshRoleDependentUi() {
   // open announcement-channel composer.
   applyBroadcastComposeState(currentGroupsCache[activeChatCode] || null);
   sidebarUserName.innerHTML = escapeHtml(profileFor(myKey(), username).name) + verifiedBadgeHtml(myKey());
+  applyPartnerTagChrome();
   renderChatList();
   renderMessages(lastRenderedMsgs);
   if (activeChatCode) refreshChatHeader();
@@ -1692,6 +1779,196 @@ function verifiedBadgeHtml(key) {
     <path fill="#3E8FD1" d="M11 0l2.2 2 3-.6 1 2.9 2.9 1-.6 3L21.5 11l-2 2.2.6 3-2.9 1-1 2.9-3-.6L11 22l-2.2-2-3 .6-1-2.9-2.9-1 .6-3L0 11l2-2.2-.6-3 2.9-1 1-2.9 3 .6z"/>
     <path fill="#fff" d="M9.6 14.8L5.9 11l1.2-1.2 2.5 2.5 5.3-5.3 1.2 1.2z"/>
   </svg>`;
+}
+
+// ---------- 💍 life partner tag ----------
+// The tag is an AWARD, not a claim. The owner writes it on their OWN profile:
+//
+//   profiles/{ownerKey}/partner = "<partnerKey>"
+//
+// That is the only write path that exists, and the existing rules already allow a
+// person to write only their own profile — so "only I can give the wife tag" is
+// enforced by the database, not by hiding a button. Everyone can READ profiles, so
+// the badge is public: her name shows "💍 <owner name>" on every screen.
+//
+// Nobody can fake it: writing profiles/{someoneElse}/partner is denied by the
+// rules, and a non-owner profile is ignored by the index below.
+let partnerIndexSource = null;
+let partnerIndexMap = null;
+
+function partnerTagIndex() {
+  if (partnerIndexSource === profilesCache && partnerIndexMap) return partnerIndexMap;
+  const map = new Map(); // partnerKey -> ownerKey who awarded the tag
+  Object.keys(profilesCache || {}).forEach((ownerKey) => {
+    const p = profilesCache[ownerKey];
+    if (!p) return;
+    // The award only counts from an owner account. `myKey()` may be recognised by
+    // the auth claim rather than the stored flag, so check both.
+    const owningAccount = p.owner === true || (ownerKey === myKey() && isOwner());
+    if (!owningAccount) return;
+    if (typeof p.partner !== "string" || !p.partner) return;
+    if (p.partner === ownerKey) return;              // pointed at themselves: ignore
+    map.set(p.partner, ownerKey);
+  });
+  partnerIndexSource = profilesCache;
+  partnerIndexMap = map;
+  return map;
+}
+
+// The owner who tagged this account ("" when nobody did).
+function partnerTaggedBy(key) {
+  return partnerTagIndex().get(key) || "";
+}
+function partnerTaggerName(key) {
+  const ownerKey = partnerTaggedBy(key);
+  if (!ownerKey) return "";
+  const p = profilesCache[ownerKey];
+  return (p && p.name) || ownerKey;
+}
+// ---- 🔒 the bond belongs to two people, and nobody else ----
+// Only two accounts may ever see the bond: the one who wrote it (the owner) and
+// the one it names (she). Everyone else sees her name exactly as it has always
+// been — no heart, no name beside it, nothing to screenshot, nothing to gossip
+// about. This is checked at draw time, so it also covers a stranger opening her
+// profile, the chat list of an unrelated account, or the chat header.
+function bondVisibleToMe(ownerKey) {
+  if (!ownerKey) return false;
+  if (isOwner()) return true;                     // the one who wrote it
+  return partnerTaggedBy(myKey()) === ownerKey;   // the one it names
+}
+// The partner the owner picked (owner's own profile field).
+function myPartnerKey() {
+  const p = profilesCache && profilesCache[myKey()];
+  if (!p || typeof p.partner !== "string" || !p.partner) return "";
+  return p.partner === myKey() ? "" : p.partner;
+}
+function myPartnerName() {
+  const partner = myPartnerKey();
+  if (!partner) return "";
+  const p = profilesCache[partner];
+  return (p && p.name) || partner;
+}
+function partnerBadgeHtml(key, short) {
+  return "";
+}
+
+// ---- ② her side of the bond: no label, no "tag" — just the name she knows ----
+// A wife is not a tagged account. Her name stays clean and her own; the only mark
+// is the person she belongs to, written the way a letter is signed.
+// It is private: drawn only for the two people in the bond (see bondVisibleToMe).
+function myPartnerBadgeHtml() {
+  return "";
+}
+function sweetheartNameHtml(key) {
+  const of = partnerTaggedBy(key);
+  if (!of) return "";
+  if (!bondVisibleToMe(of)) return "";   // 🔒 nobody else ever sees this
+  return '<span class="sweetheart-line" title="' + escapeAttr(partnerTaggerName(key)) + '">' +
+    '<span class="sweetheart-heart" aria-hidden="true">💗</span>' +
+    '<span class="sweetheart-text">' + escapeHtml(partnerTaggerName(key)) + "</span></span>";
+}
+
+// ---- ③ she carries no badge: a quiet rose ring and one line, only for her ----
+function applyPartnerTagChrome() {
+  const of = partnerTaggedBy(myKey());
+  const bonded = !!of;
+  if (avatarMe) avatarMe.classList.toggle("partner-tagged", bonded);
+  const card = el("menu-profile-partner");
+  if (card) {
+    if (bonded) {
+      card.classList.remove("hidden");
+      card.innerHTML = '<span class="sweetheart-heart" aria-hidden="true">💗</span>' +
+        '<span class="sweetheart-text">' + escapeHtml(partnerTaggerName(myKey())) + "’s wife</span>";
+    } else {
+      card.classList.add("hidden");
+      card.innerHTML = "";
+    }
+  }
+  const cardAvatar = el("menu-profile-avatar");
+  if (cardAvatar) cardAvatar.classList.toggle("partner-tagged", bonded);
+}
+
+// ---- the one-time moment: she is called Sweetheart, and it should feel like a letter ----
+let partnerMomentShown = false;
+function maybeShowPartnerTagMoment() {
+  if (partnerMomentShown) return;
+  const tagger = partnerTaggedBy(myKey());
+  if (!tagger || tagger === myKey()) return;
+  // Already celebrated with this tagger on this device: never nag again.
+  if (safeStorageGet("betachat-partner-tag-seen-" + tagger) === "1") return;
+  partnerMomentShown = true;
+  const taggerName = partnerTaggerName(myKey());
+  const petals = Array.from({ length: 14 }, (_, i) => {
+    const left = 4 + ((i * 7.3) % 92);
+    const delay = (i * 0.63).toFixed(2);
+    const dur = (7 + (i % 4) * 1.6).toFixed(2);
+    const size = 9 + (i % 4) * 4;
+    const glyph = ["💗", "🌸", "💕", "🤍", "💞"][i % 5];
+    return '<span class="pm-petal" style="left:' + left + "%;animation-delay:" + delay +
+      "s;animation-duration:" + dur + "s;font-size:" + size + 'px">' + glyph + "</span>";
+  }).join("");
+  const sparkles = Array.from({ length: 10 }, (_, i) => {
+    const left = 6 + ((i * 9.7) % 88);
+    const top = 8 + ((i * 13.3) % 78);
+    return '<span class="pm-spark" style="left:' + left.toFixed(1) + "%;top:" + top.toFixed(1) +
+      "%;animation-delay:" + (i * 0.47).toFixed(2) + "s;animation-duration:" + (2.6 + (i % 3) * 0.9).toFixed(2) + 's"></span>';
+  }).join("");
+  const backdrop = document.createElement("div");
+  backdrop.className = "modal-backdrop partner-moment-backdrop";
+  backdrop.id = "partner-moment-backdrop";
+  backdrop.innerHTML =
+    '<div class="modal partner-moment" role="dialog" aria-modal="true" aria-labelledby="partner-moment-title">' +
+      '<div class="pm-glow" aria-hidden="true"></div>' +
+      '<div class="pm-foil" aria-hidden="true"></div>' +
+      '<div class="pm-sparkles" aria-hidden="true">' + sparkles + "</div>" +
+      '<div class="pm-petals" aria-hidden="true">' + petals + "</div>" +
+      '<div class="pm-frame">' +
+        '<div class="pm-seal" aria-hidden="true">' +
+          '<span class="pm-seal-ring"></span>' +
+          '<span class="pm-seal-ring pm-seal-ring-2"></span>' +
+          '<span class="pm-seal-heart">💍</span>' +
+        "</div>" +
+        '<p class="pm-eyebrow">For you, only you</p>' +
+        '<h2 class="pm-title" id="partner-moment-title">Sweetheart</h2>' +
+        '<div class="pm-rule" aria-hidden="true"><span></span><em>💗</em><span></span></div>' +
+        '<p class="pm-dedication">Every ordinary day with you feels worth keeping.</p>' +
+        '<div class="pm-letter">' +
+          '<p class="pm-letter-line">Always yours.</p>' +
+          '<p class="pm-letter-line">Always you.</p>' +
+          '<span class="pm-sign">— ' + escapeHtml(taggerName) + "</span>" +
+        "</div>" +
+        '<div class="pm-actions">' +
+          '<button type="button" class="button full" id="partner-moment-ok">Keep this in my heart 💗</button>' +
+          '<button type="button" class="button full ghost" id="partner-moment-love">Maybe later</button>' +
+        "</div>" +
+      "</div>" +
+    "</div>";
+  document.body.appendChild(backdrop);
+  try { if (window.BetaNotify && BetaNotify.soundOn()) BetaNotify.chime("receive"); } catch (_) {}
+  if (typeof confettiBurst === "function") { try { confettiBurst(110); } catch (_) {} }
+
+  const dismiss = () => {
+    try { localStorage.setItem("betachat-partner-tag-seen-" + tagger, "1"); } catch (_) {}
+    // A soft exit instead of a hard cut: the card fades up and the hearts drift off.
+    backdrop.classList.add("partner-moment-closing");
+    setTimeout(() => backdrop.remove(), 260);
+  };
+  const okBtn = backdrop.querySelector("#partner-moment-ok");
+  const loveBtn = backdrop.querySelector("#partner-moment-love");
+  if (okBtn) okBtn.addEventListener("click", () => {
+    acceptSweetheartTheme();   // her theme is already on — this just keeps it
+    dismiss();
+  });
+  if (loveBtn) loveBtn.addEventListener("click", () => {
+    declineSweetheartTheme();  // her call, remembered on this device
+    dismiss();
+  });
+  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) dismiss(); });
+  document.addEventListener("keydown", function onEsc(e) {
+    if (e.key !== "Escape") return;
+    document.removeEventListener("keydown", onEsc);
+    dismiss();
+  });
 }
 
 // ---------- manage users panel (owner only) ----------
@@ -2723,7 +3000,7 @@ function loadOwnerDiagnostics() {
   DIAG_VALUE_IDS.forEach((id) => { const n = el(id); if (n) n.classList.add("is-pending"); });
   if (ownerDiagStatus) { ownerDiagStatus.hidden = false; ownerDiagStatus.textContent = "Checking live usage…"; }
   ownerTools("diagnostics-summary").then((d) => {
-    diagSet("owner-diag-version", "v111 (" + (d.swNamespace || "betachat-shell-v111") + ")");
+    diagSet("owner-diag-version", "v129 (" + (d.swNamespace || "betachat-shell-v129") + ")");
     diagSet("owner-diag-rules", d.rulesShaExpected ? d.rulesShaExpected.slice(0, 12) + "…" : "—");
     diagSet("owner-diag-backend", d.bundle || "—");
     const c = d.counts || {};
@@ -3271,8 +3548,8 @@ let outgoingMessage = false;
 // the retry posted it into whatever chat happened to be open when the signal came back, and
 // a second message written offline silently replaced the first. Both were ways for a
 // person's words to end up somewhere they did not put them.
-const outgoingQueue = [];      // [{ code, msg, key, dedupeOn }] — oldest first
-const failedOutgoing = [];     // sends the server refused, oldest first — all of them stay retryable
+const outgoingQueue = [];      // [{ code, msg, key, dedupeOn, draftSnapshot }] — oldest first
+const failedOutgoing = [];     // retryable sends, including the draft revision each one consumed
 function queueOutgoing(code, entry) {
   const tail = outgoingQueue[outgoingQueue.length - 1];
   // Tapping send twice on the same text is one message: online the first tap clears the box,
@@ -3288,10 +3565,13 @@ function drainOutgoingQueue() {
 }
 function setSendStatus(kind, text) {
   if (!sendStatus) return;
-  sendStatus.className = "send-status" + (kind ? " " + kind : "") + (!text ? " hidden" : "");
+  const className = "send-status" + (kind ? " " + kind : "");
+  if (sendStatus.className !== className) sendStatus.className = className;
+  // Keep the single-line slot in flow so Sending / Sent / idle never resize the chat.
+  sendStatus.style.visibility = text ? "" : "hidden";
   const statusText = document.getElementById("send-status-text");
-  if (statusText) statusText.textContent = text || "";
-  else sendStatus.textContent = text || "";
+  const target = statusText || sendStatus;
+  if (target.textContent !== (text || "")) target.textContent = text || "";
 }
 function updateConnectionUi() {
   const online = navigator.onLine;
@@ -3415,9 +3695,9 @@ function birthdayHeaderSuffix(g) {
   return k && isBirthdayToday(k) ? ' <span class="chat-meta-bday">· 🎂 birthday today</span>' : "";
 }
 function birthdayShouldBeOn() {
-  if (birthdayOwnerSaysOn()) return !(birthdayPolicy.allowOptOut && localStorage.getItem("betachat-skin") === "none");
-  if (localStorage.getItem("betachat-skin") === "birthday") return true;
-  if (isMyBirthdayToday()) return localStorage.getItem("betachat-skin-bday-skip") !== todayKey(); // on for your own birthday unless you switched it off today
+  if (birthdayOwnerSaysOn()) return !(birthdayPolicy.allowOptOut && safeStorageGet("betachat-skin") === "none");
+  if (safeStorageGet("betachat-skin") === "birthday") return true;
+  if (isMyBirthdayToday()) return safeStorageGet("betachat-skin-bday-skip") !== todayKey(); // on for your own birthday unless you switched it off today
   return false;
 }
 function applyBirthdayPolicy() {
@@ -3433,7 +3713,7 @@ function applyBirthdayPolicy() {
   if (on && isMyBirthdayToday()) localStorage.setItem("betachat-skin-auto", todayKey()); else localStorage.removeItem("betachat-skin-auto");
   updateBirthdayBtn();
   // your own birthday: one greeting per day per device
-  if (on && isMyBirthdayToday() && !birthdayOwnerSaysOn() && localStorage.getItem("betachat-bday-greeted-day") !== todayKey()) {
+  if (on && isMyBirthdayToday() && !birthdayOwnerSaysOn() && safeStorageGet("betachat-bday-greeted-day") !== todayKey()) {
     localStorage.setItem("betachat-bday-greeted-day", todayKey());
     showToast(`🎂 Happy birthday, ${profileFor(myKey(), username).name}! Your theme is on for your special day 🎉`);
     confettiBurst(120);
@@ -3458,7 +3738,7 @@ function updateBirthdayBtn() {
   if (!birthdayToggleBtn) return;
   const on = birthdayOn();
   const byOwner = on && birthdayOwnerSaysOn();
-  const byBirthday = on && !byOwner && isMyBirthdayToday() && localStorage.getItem("betachat-skin") !== "birthday";
+  const byBirthday = on && !byOwner && isMyBirthdayToday() && safeStorageGet("betachat-skin") !== "birthday";
   birthdayToggleStatus.textContent = !on ? "Off" : byOwner ? (birthdayPolicy.mode === "everyone" ? "On · everyone" : "On · by owner") : byBirthday ? "On · your birthday 🎂" : "On";
   birthdayToggleBtn.setAttribute("aria-pressed", on ? "true" : "false");
   birthdayToggleBtn.title = byOwner && !birthdayPolicy.allowOptOut ? "Switched on by the owner" : "Birthday theme";
@@ -3679,13 +3959,22 @@ const LOVE_ICON_SKIP = ".skin-pick-btn, .festive-skin-choose-btn, .skin-pick-emo
 // use it — the light/dark row, the Birthday writer's chat-list icon, an empty state
 // rebuilt after a render — and each repaint would otherwise leave one raw emoji
 // sitting in the middle of a heart-dressed screen until the next policy apply, which
-// can be minutes away. Debounced, and alive only while the gift is.
+// can be minutes away. Ignore unrelated text edits (including the live draft counter),
+// debounce real icon changes, and stay alive only while the gift is active.
 let loveIconObserver = null, loveIconTimer = 0;
 function manageLoveIconObserver(on) {
   if (!window.MutationObserver || !document.body) return;
   if (on) {
     if (loveIconObserver) return;
-    loveIconObserver = new MutationObserver(() => {
+    loveIconObserver = new MutationObserver((records) => {
+      const touchesLoveIcon = records.some((record) => {
+        const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+        if (target && (target.matches(LOVE_ICON_SELECTORS) || target.closest(LOVE_ICON_SELECTORS))) return true;
+        if (record.type !== "childList") return false;
+        return Array.prototype.some.call(record.addedNodes, hasLoveIcon)
+          || Array.prototype.some.call(record.removedNodes, hasLoveIcon);
+      });
+      if (!touchesLoveIcon) return;
       clearTimeout(loveIconTimer);
       loveIconTimer = setTimeout(() => {
         if (activeFestiveSkin() !== "love") return;   // the gift ended; the observer goes with it
@@ -3698,6 +3987,10 @@ function manageLoveIconObserver(on) {
     loveIconObserver.disconnect();
     loveIconObserver = null;
   }
+}
+function hasLoveIcon(node) {
+  return node.nodeType === 1
+    && (node.matches(LOVE_ICON_SELECTORS) || !!node.querySelector(LOVE_ICON_SELECTORS));
 }
 function syncLoveIcons(on) {
   manageLoveIconObserver(on);
@@ -3768,10 +4061,20 @@ function applyFestiveSkin() {
     updateFestiveSkinBtn();
     return;
   }
-  const minePick = localStorage.getItem("betachat-festive-skin"); // "", "none", or a skin name
+  const minePick = safeStorageGet("betachat-festive-skin"); // "", "none", or a skin name
   const ownerOn = festiveOwnerSaysOn();
   const optedOut = ownerOn && festiveSkinPolicy.allowOptOut && minePick && minePick !== festiveSkinPolicy.skin;
   const forced = ownerOn && !optedOut ? festiveSkinPolicy.skin : "";
+  // 💗 Her sweetheart theme outranks a site-wide festive skin: it is personal, it is
+  // hers, and she never asked to be repainted. It does NOT outrank her own birthday,
+  // and her own "off" switch always wins (sweetheartThemeWanted checks that).
+  if (sweetheartThemeWanted()) {
+    if (activeFestiveSkin() !== "love") document.documentElement.setAttribute("data-skin", "love");
+    localStorage.setItem("betachat-festive-skin-owner", forced || "");
+    syncLoveIcons(true);
+    updateFestiveSkinBtn();
+    return;
+  }
   // 💗 Love is not a member's to pick. Only an owner switches it on — for themselves from
   // their picker, for everyone/a person from the Owner dashboard — or sends it as the
   // surprise (that path is loveGiftForMe() above and never reaches here). A "love" stored
@@ -3801,6 +4104,49 @@ function updateFestiveSkinBtn() {
   festiveSkinStatus.textContent = !skin ? "Off" : `${FESTIVE_SKINS[skin].emoji} ${FESTIVE_SKINS[skin].name}` + (byOwner ? (festiveSkinPolicy.mode === "everyone" ? " · everyone" : " · by owner") : "");
   renderFestivePickerList();
 }
+// ---- 💗 her automatic Love theme ----
+// When the owner names her as his wife, the Love theme should already be on the
+// first time she opens the app — no switch to find, no label to read. It is her
+// theme though, so her own "off" always wins and is remembered.
+const SWEETHEART_SKIN_KEY = "betachat-sweetheart-skin";     // "off" = she declined
+const SWEETHEART_SEEN_KEY = "betachat-sweetheart-seen";     // <ownerKey> she said okay to
+const SWEETHEART_MOMENT_KEY = "betachat-sweetheart-moment"; // <ownerKey> she has been greeted
+
+function sweetheartThemeDeclined() {
+  return safeStorageGet(SWEETHEART_SKIN_KEY) === "off";
+}
+function sweetheartThemeWanted() {
+  return !!partnerTaggedBy(myKey()) && !sweetheartThemeDeclined();
+}
+// Applied before the first paint (and after sign-in) so she never sees a mint flash.
+function applySweetheartThemeEarly() {
+  if (!sweetheartThemeWanted()) return;
+  if (document.documentElement.getAttribute("data-skin") === "love") return;
+  if (document.documentElement.getAttribute("data-skin") === "birthday") return; // her birthday still wins
+  document.documentElement.setAttribute("data-skin", "love");
+}
+function acceptSweetheartTheme() {
+  try {
+    localStorage.removeItem(SWEETHEART_SKIN_KEY);
+    localStorage.setItem("betachat-festive-skin", "love");
+  } catch (_) {}
+  applySweetheartThemeEarly();
+  syncLoveIcons(true);
+  updateFestiveSkinBtn();
+}
+function declineSweetheartTheme() {
+  try {
+    localStorage.setItem(SWEETHEART_SKIN_KEY, "off");
+    const mine = safeStorageGet("betachat-festive-skin");
+    if (mine === "love") localStorage.setItem("betachat-festive-skin", "none");
+  } catch (_) {}
+  if (document.documentElement.getAttribute("data-skin") === "love") {
+    document.documentElement.removeAttribute("data-skin");
+  }
+  syncLoveIcons(false);
+  updateFestiveSkinBtn();
+}
+
 function setFestiveSkin(pick) { // pick: "" for none, or one of FESTIVE_SKIN_NAMES
   // 💗 Love cannot be chosen by a member. The button is hidden from them, and this is the
   // belt-and-braces behind it for anything that reaches the function anyway (an old shell,
@@ -3817,6 +4163,13 @@ function setFestiveSkin(pick) { // pick: "" for none, or one of FESTIVE_SKIN_NAM
     try { db.ref("loveGift/" + myKey()).update({ offAt: firebase.database.ServerValue.TIMESTAMP }).catch(() => {}); } catch (e) { /* ignore */ }
     myLoveGift = Object.assign({}, myLoveGift, { offAt: Date.now() });
   }
+  // Her own choice about her sweetheart theme is logger-private to this device.
+  try {
+    if (pick === "love") localStorage.removeItem(SWEETHEART_SKIN_KEY);
+    else if (document.documentElement.getAttribute("data-skin") === "love" && sweetheartThemeWanted()) {
+      localStorage.setItem(SWEETHEART_SKIN_KEY, "off");
+    }
+  } catch (_) {}
   if (festiveOwnerSaysOn() && !festiveSkinPolicy.allowOptOut) {
     const info = FESTIVE_SKINS[festiveSkinPolicy.skin];
     showToast(isOwner() ? `${info.emoji} You switched this on for users — change that in the Owner dashboard.`
@@ -4096,8 +4449,17 @@ function normalizeSiteAnnouncement(v) {
 function renderAnnouncementBanner() {
   if (!announcementBanner) return;
   const live = siteAnnouncement.enabled && !!siteAnnouncement.text;
-  const dismissedAt = Number(localStorage.getItem("betachat-announcement-dismissed-at") || 0);
-  if (!live || dismissedAt === siteAnnouncement.updatedAt) { announcementBanner.innerHTML = ""; announcementBanner.classList.add("hidden"); return; }
+  const dismissedAt = Number(safeStorageGet("betachat-announcement-dismissed-at") || 0);
+  const sig = live && dismissedAt !== siteAnnouncement.updatedAt
+    ? siteAnnouncement.text + "\u0001" + siteAnnouncement.updatedAt
+    : "";
+  if (announcementBanner.__bcSig === sig) return;
+  announcementBanner.__bcSig = sig;
+  if (!sig) {
+    if (announcementBanner.innerHTML !== "") announcementBanner.innerHTML = "";
+    announcementBanner.classList.add("hidden");
+    return;
+  }
   announcementBanner.innerHTML = "";
   const row = document.createElement("div");
   row.className = "announcement-banner-row";
@@ -4171,7 +4533,7 @@ function accentRgba(hex, a) { const c = hexToRgbParts(hex); return c ? `rgba(${c
 const PROFESSIONAL_ACCENT = "#2563eb";
 function applyAccentColor() {
   const pro = document.documentElement.getAttribute("data-style") === "professional";
-  const custom = localStorage.getItem("betachat-accent");
+  const custom = safeStorageGet("betachat-accent");
   const customValid = custom && /^#[0-9a-f]{6}$/i.test(custom);
   const skinActive = document.documentElement.hasAttribute("data-skin");
   const root = document.documentElement.style;
@@ -4192,7 +4554,7 @@ function applyAccentColor() {
 }
 function updateAccentBtn() {
   if (!accentColorBtn) return;
-  const custom = localStorage.getItem("betachat-accent");
+  const custom = safeStorageGet("betachat-accent");
   const valid = custom && /^#[0-9a-f]{6}$/i.test(custom);
   const skinActive = document.documentElement.hasAttribute("data-skin");
   const pro = document.documentElement.getAttribute("data-style") === "professional";
@@ -4201,7 +4563,7 @@ function updateAccentBtn() {
 }
 function renderAccentSwatches() {
   if (!accentSwatchList) return;
-  const custom = localStorage.getItem("betachat-accent");
+  const custom = safeStorageGet("betachat-accent");
   accentSwatchList.querySelectorAll(".accent-swatch").forEach((b) => {
     const isDefault = b.classList.contains("default-swatch");
     const mine = isDefault ? !custom : (custom || "").toLowerCase() === (b.dataset.accent || "").toLowerCase();
@@ -4316,6 +4678,9 @@ function renderBirthdayBanner() {
   const banner = el("birthday-banner");
   if (!banner) return;
   const people = birthdayPeopleToday();
+  const sig = people.map((key) => key + "\u0001" + profileFor(key, key).name).join("\u0002");
+  if (banner.__bcSig === sig) return;
+  banner.__bcSig = sig;
   banner.innerHTML = "";
   if (!people.length) { banner.classList.add("hidden"); return; }
   people.forEach((key) => {
@@ -4337,11 +4702,19 @@ function renderBirthdayWeek() {
   if (!birthdayWeekEl || !window.BetaBdays) return;
   const result = BetaBdays.upcoming(profilesCache, new Date(), { days: 7, max: 6 });
   if (!result.list.length) {
+    if (birthdayWeekEl.__bcSig === "") return;
+    birthdayWeekEl.__bcSig = "";
     if (!birthdayWeekEl.classList.contains("hidden")) { birthdayWeekEl.classList.add("hidden"); birthdayWeekEl.innerHTML = ""; }
+    else if (birthdayWeekEl.innerHTML !== "") birthdayWeekEl.innerHTML = "";
     return;
   }
-  birthdayWeekEl.innerHTML = BetaBdays.cardHtml(result);
-  birthdayWeekEl.setAttribute("aria-label", "Birthdays this week: " + BetaBdays.summary(result));
+  const html = BetaBdays.cardHtml(result);
+  const summary = BetaBdays.summary(result);
+  const sig = html + "\u0001" + summary;
+  if (birthdayWeekEl.__bcSig === sig) return;
+  birthdayWeekEl.__bcSig = sig;
+  birthdayWeekEl.innerHTML = html;
+  birthdayWeekEl.setAttribute("aria-label", "Birthdays this week: " + summary);
   birthdayWeekEl.classList.remove("hidden");
 }
 if (birthdayWeekEl) {
@@ -4366,17 +4739,23 @@ function renderAnniversaryBanner() {
   const creation = user && user.metadata ? user.metadata.creationTime : null;
   const celebration = BetaAnniversary.celebrationFor(creation, new Date());
   if (!celebration) {
+    if (anniversaryBanner.__bcSig === "") return;
+    anniversaryBanner.__bcSig = "";
     anniversaryBanner.classList.add("hidden");
     anniversaryBanner.innerHTML = "";
     return;
   }
-  anniversaryBanner.innerHTML =
+  const bannerHtml =
     '<div class="anniversary-banner-row">' +
       '<span class="anniversary-banner-icon">🎉</span>' +
       '<span class="anniversary-banner-text"><strong>' + escapeHtml(celebration.title.replace(/^🎉\s*/, "")) + '</strong>' +
       '<span class="anniversary-banner-sub">' + escapeHtml(celebration.body) + "</span></span>" +
     "</div>";
-  anniversaryBanner.classList.remove("hidden");
+  if (anniversaryBanner.__bcSig !== bannerHtml) {
+    anniversaryBanner.__bcSig = bannerHtml;
+    anniversaryBanner.innerHTML = bannerHtml;
+    anniversaryBanner.classList.remove("hidden");
+  }
 
   const key = BetaAnniversary.storageKey(creation, celebration.years);
   if (anniversaryCelebratedThisLoad || BetaAnniversary.alreadyCelebrated(localStorage, key)) return;
@@ -4484,7 +4863,7 @@ notifyToggleBtn.addEventListener("click", () => {
   Notification.requestPermission().then(updateNotifyBtn);
 });
 function muteStorageKey(code) { return "betachat-muted-" + code; }
-function isChatMuted(code) { return localStorage.getItem(muteStorageKey(code)) === "true"; }
+function isChatMuted(code) { return safeStorageGet(muteStorageKey(code)) === "true"; }
 function refreshMuteChatUi() { if (!activeChatCode) return; muteChatStatus.textContent = isChatMuted(activeChatCode) ? "On" : "Off"; }
 muteChatBtn.addEventListener("click", () => { if (!activeChatCode) return; const next = !isChatMuted(activeChatCode); localStorage.setItem(muteStorageKey(activeChatCode), String(next)); refreshMuteChatUi(); });
 
@@ -4540,11 +4919,103 @@ function openProfileModal() {
   profilePhotoInput.value = "";
   paintAvatar(profileAvatarPreview, myKey(), username);
   setupAppLockToggleUi();
+  refreshPartnerField();
   profileModalBackdrop.classList.remove("hidden");
 }
 function closeProfileModal() {
   profileModalBackdrop.classList.add("hidden");
 }
+
+// ---- 💍 Life partner field inside Edit profile ----
+// Saved immediately (not on "Save") because it is a separate, explicit choice and
+// the toast confirms exactly what changed.
+// Owner-only: the field is hidden for everyone else, and every write path below
+// re-checks, so hiding the markup is never the only protection.
+function refreshPartnerField() {
+  if (!partnerCurrent) return;
+  const allowed = isOwner();
+  const section = partnerCurrent.closest(".partner-section");
+  if (section) section.classList.toggle("hidden", !allowed);
+  if (!allowed) return;
+  const partner = myPartnerKey();
+  if (partner) {
+    partnerCurrent.classList.remove("hidden");
+    partnerCurrent.innerHTML = "💗 Sweetheart — <strong>" + escapeHtml(myPartnerName()) +
+      '</strong> <span class="partner-current-key">@' + escapeHtml(partner) + "</span>";
+    if (partnerClearBtn) partnerClearBtn.classList.remove("hidden");
+    if (partnerUsernameInput) partnerUsernameInput.placeholder = "Change partner username";
+  } else {
+    partnerCurrent.classList.add("hidden");
+    partnerCurrent.innerHTML = "";
+    if (partnerClearBtn) partnerClearBtn.classList.add("hidden");
+    if (partnerUsernameInput) partnerUsernameInput.placeholder = "Their username";
+  }
+  if (partnerError) partnerError.textContent = "";
+}
+
+function applyPartnerChange(nextKey) {
+  if (!profilesCache[myKey()]) profilesCache[myKey()] = { name: username };
+  if (nextKey) profilesCache[myKey()].partner = nextKey;
+  else delete profilesCache[myKey()].partner;
+  partnerIndexSource = null; // the tag index is cached per profilesCache snapshot
+  partnerIndexMap = null;
+  refreshPartnerField();
+  renderChatList();
+  if (activeChatCode) refreshChatHeader();
+  renderMessages(lastRenderedMsgs);
+}
+
+if (partnerLinkBtn) partnerLinkBtn.addEventListener("click", () => {
+  const typed = String((partnerUsernameInput && partnerUsernameInput.value) || "").trim().replace(/^@/, "");
+  if (partnerError) partnerError.textContent = "";
+  if (!isOwner()) {
+    if (partnerError) partnerError.textContent = "Only the app owner can set this.";
+    return;
+  }
+  if (!typed) { if (partnerError) partnerError.textContent = "Enter your partner's username."; return; }
+  const targetKey = keyFor(typed);
+  if (!targetKey) { if (partnerError) partnerError.textContent = "That username has no valid characters."; return; }
+  if (targetKey === myKey()) { if (partnerError) partnerError.textContent = "That's you — enter your partner's account."; return; }
+  partnerLinkBtn.disabled = true;
+  partnerLinkBtn.textContent = "Linking…";
+  db.ref("usernames/" + targetKey).once("value").then((snap) => {
+    if (!snap.exists()) throw new Error("no-account");
+    // Award the tag on the OWNER's own profile: profiles/{me}/partner = partnerKey.
+    // The rules already allow only self-writes, so nobody else can mint this tag.
+    return db.ref("profiles/" + myKey() + "/partner").set(targetKey).then(() => {
+      const displayName = (profilesCache[targetKey] && profilesCache[targetKey].name) ||
+        (typeof snap.val() === "string" ? snap.val() : typed);
+      applyPartnerChange(targetKey);
+      if (partnerUsernameInput) partnerUsernameInput.value = "";
+      showToast("💗 " + displayName + " is your sweetheart now", "success");
+    });
+  }).catch((err) => {
+    if (!partnerError) return;
+    const reason = String((err && (err.code || err.message)) || "");
+    partnerError.textContent = String(err && err.message) === "no-account"
+      ? "No account found with that username."
+      : /permission|denied/i.test(reason)
+        ? "Firebase didn't allow that write. Publish the updated rules, then try again."
+        : "Couldn't save that tag. Try again.";
+  }).finally(() => {
+    partnerLinkBtn.disabled = false;
+    partnerLinkBtn.textContent = "Link";
+  });
+});
+
+if (partnerClearBtn) partnerClearBtn.addEventListener("click", () => {
+  if (!isOwner()) {
+    if (partnerError) partnerError.textContent = "Only the app owner can change this.";
+    return;
+  }
+  partnerClearBtn.disabled = true;
+  db.ref("profiles/" + myKey() + "/partner").remove().then(() => {
+    applyPartnerChange("");
+    showToast("Sweetheart removed", "info");
+  }).catch(() => {
+    if (partnerError) partnerError.textContent = "Couldn't remove that tag. Try again.";
+  }).finally(() => { partnerClearBtn.disabled = false; });
+});
 avatarMe.addEventListener("click", openProfileModal);
 editProfileBtn.addEventListener("click", openProfileModal);
 profileCancelBtn.addEventListener("click", closeProfileModal);
@@ -4562,17 +5033,14 @@ profilePhotoInput.addEventListener("change", () => {
     .then((dataUrl) => {
       profileError.textContent = "";
       pendingAvatarChange = dataUrl;
-      profileAvatarPreview.style.background = "transparent";
-      profileAvatarPreview.innerHTML = `<img src="${dataUrl}" class="avatar-img" alt="" />`;
+      paintAvatarVisual(profileAvatarPreview, dataUrl, "", "");
     })
     .catch(() => { profileError.textContent = "Couldn't read that image — try another one."; });
 });
 
 profileRemovePhotoBtn.addEventListener("click", () => {
   pendingAvatarChange = "";
-  profileAvatarPreview.style.background = colorFromName(myKey());
-  profileAvatarPreview.innerHTML = "";
-  profileAvatarPreview.textContent = initials(profileNameInput.value.trim() || username);
+  paintAvatarVisual(profileAvatarPreview, "", colorFromName(myKey()), initials(profileNameInput.value.trim() || username));
 });
 
 // Resize/crop an image file down to a small square JPEG data URL, so avatars
@@ -5028,13 +5496,15 @@ function renderChatList() {
   }).sort(
     (a, b) => (b.lastActivity || 0) - (a.lastActivity || 0)
   );
-  chatListEl.innerHTML = "";
   renderAnnouncementBanner();
   renderBirthdayBanner();
   renderAnniversaryBanner();
   renderBirthdayWeek();
   renderInstallBanner();
-  if (chatListCount) chatListCount.textContent = groups.length ? groups.length : "";
+  if (chatListCount) {
+    const nextCount = groups.length ? String(groups.length) : "";
+    if (chatListCount.textContent !== nextCount) chatListCount.textContent = nextCount;
+  }
 // v102: one shared "nothing found" screen for every search — query echoed back,
   // one helpful sentence. Kept as a helper so other surfaces render the same block.
   function noResultsInnerHtml(query) {
@@ -5042,73 +5512,176 @@ function renderChatList() {
       "<strong>Nothing matches “" + escapeHtml(String(query || "").trim()) + "”</strong>" +
       "<span>Try another spelling, or clear the search and scroll the full list.</span>";
   }
-  if (groups.length === 0) {
-    const div = document.createElement("div");
-    div.className = "empty-list-msg" + (chatQuery ? " search-empty-list no-results" : "");
-    div.innerHTML = chatQuery ? noResultsInnerHtml(chatQuery)
-      : (!chatsLoadedOnce ? "Loading your chats…" : "No chats yet. Create one or join with an invite code.");
-    chatListEl.appendChild(div);
-    updateAppBadge(0);
-    return;
-  }
+  const existingRows = new Map();
+  Array.from(chatListEl.children).forEach((child) => {
+    if (child.classList.contains("chat-row") && child.dataset.code) existingRows.set(child.dataset.code, child);
+  });
+  const desiredNodes = [];
+  // Unread and pending counts describe the whole account, never just the rows a
+  // search or filter happens to show. Counting the filtered list made the app
+  // badge drop to zero whenever a chat search hid every row.
   let unreadCount = 0;
-  groups.forEach((g) => {
-    const memberCount = g.members ? Object.keys(g.members).length : 0;
+  Object.values(currentGroupsCache).forEach((g) => {
     const lastRead = myReadsCache[g.code] || 0;
-    const unread = (g.lastActivity || 0) > lastRead && g.lastSender && g.lastSender !== username;
-    if (unread) unreadCount++;
-    const pendingRequests = joinRequestCounts[g.code] || 0;
-
-    // For DMs, show the other person's live display name + photo instead of
-    // the raw "you & them" group name / a name-colored initials circle.
-    let rowName = g.name;
-    let bdayTag = "";
-    let avatarHtml = `<div class="avatar large" style="background:${colorFromName(g.name)}">${escapeHtml(initials(g.name))}</div>`;
-    if (g.isDirect) {
-      const otherKey = otherMemberKeys(g)[0];
-      if (otherKey) {
-        const fallback = (g.members && g.members[otherKey]) || g.name;
-        const p = profileFor(otherKey, fallback);
-        rowName = p.name;
-        if (!g.isBotChat && isBirthdayToday(otherKey)) bdayTag = ' <span class="chat-row-bday" title="Birthday today">🎂</span>';
-        avatarHtml = `<div class="avatar large" style="background:${p.avatar ? "transparent" : p.color}">${avatarInnerHtml(otherKey, fallback)}</div>`;
-      }
-    } else if (g.photo) {
-      // Groups carry a real photo (the in-chat header shows it) but the list
-      // always drew a name-colored initials circle — show the photo instead.
-      avatarHtml = `<div class="avatar large" style="background:transparent"><img src="${safeImageSrc(g.photo, "avatar")}" class="avatar-img" alt="" /></div>`;
+    if ((g.lastActivity || 0) > lastRead && g.lastSender && g.lastSender !== username) unreadCount++;
+  });
+  if (groups.length === 0) {
+    let empty = chatListEl.querySelector(".empty-list-msg");
+    const emptyClass = "empty-list-msg" + (chatQuery ? " search-empty-list no-results" : "");
+    const emptyHtml = chatQuery ? noResultsInnerHtml(chatQuery)
+      : (!chatsLoadedOnce ? "Loading your chats…" : "No chats yet. Create one or join with an invite code.");
+    const sig = emptyClass + "\u0001" + emptyHtml;
+    if (!empty) {
+      empty = document.createElement("div");
+      empty.className = emptyClass;
+      empty.innerHTML = emptyHtml;
+      empty.__bcSig = sig;
+    } else if (empty.__bcSig !== sig) {
+      empty.className = emptyClass;
+      empty.innerHTML = emptyHtml;
+      empty.__bcSig = sig;
     }
+    desiredNodes.push(empty);
+  } else {
+    groups.forEach((g) => {
+      const memberCount = g.members ? Object.keys(g.members).length : 0;
+      const lastRead = myReadsCache[g.code] || 0;
+      const unread = (g.lastActivity || 0) > lastRead && g.lastSender && g.lastSender !== username;
+      const pendingRequests = joinRequestCounts[g.code] || 0;
 
-    const row = document.createElement("div");
-    row.className = "chat-row" + (activeChatCode === g.code ? " active" : "");
-    row.setAttribute("role", "button");
-    row.tabIndex = 0;
-    row.setAttribute("aria-label", "Open chat: " + rowName);
-    row.dataset.code = g.code;
-    row.dataset.kind = g.isDirect ? (g.isBotChat ? "bot" : "dm") : "group";
-    row.innerHTML = `
+      // For DMs, show the other person's live display name + photo instead of
+      // the raw "you & them" group name / a name-colored initials circle.
+      let rowName = g.name;
+      let bdayTag = "";
+      let avatarHtml = `<div class="avatar large" style="background:${colorFromName(g.name)}">${escapeHtml(initials(g.name))}</div>`;
+      if (g.isDirect) {
+        const otherKey = otherMemberKeys(g)[0];
+        if (otherKey) {
+          const fallback = (g.members && g.members[otherKey]) || g.name;
+          const p = profileFor(otherKey, fallback);
+          rowName = p.name;
+          if (!g.isBotChat && isBirthdayToday(otherKey)) bdayTag = ' <span class="chat-row-bday" title="Birthday today">🎂</span>';
+          avatarHtml = `<div class="avatar large" style="background:${p.avatar ? "transparent" : p.color}">${avatarInnerHtml(otherKey, fallback)}</div>`;
+        }
+      } else if (g.photo) {
+        // Groups carry a real photo (the in-chat header shows it) but the list
+        // always drew a name-colored initials circle — show the photo instead.
+        avatarHtml = `<div class="avatar large" style="background:transparent"><img src="${safeImageSrc(g.photo, "avatar")}" class="avatar-img" alt="" /></div>`;
+      }
+      const nameHtml = escapeHtml(rowName) + bdayTag + (g.isDirect && otherMemberKeys(g)[0] ? sweetheartNameHtml(otherMemberKeys(g)[0]) : "");
+      const metaText = g.lastMessage || (g.isDirect ? "Start a conversation" : memberCount + " member" + (memberCount !== 1 ? "s" : ""));
+      const timeText = g.lastActivity ? timeLabel(g.lastActivity) : "";
+      const active = activeChatCode === g.code;
+      const kind = g.isDirect ? (g.isBotChat ? "bot" : "dm") : "group";
+      const ariaLabel = "Open chat: " + rowName;
+      const nextParts = { avatarHtml, nameHtml, metaText, pendingRequests, timeText, unread: !!unread, active, kind, ariaLabel };
+
+      let row = existingRows.get(g.code);
+      if (!row) {
+        row = document.createElement("div");
+        row.className = "chat-row" + (active ? " active" : "");
+        row.setAttribute("role", "button");
+        row.tabIndex = 0;
+        row.setAttribute("aria-label", ariaLabel);
+        row.dataset.code = g.code;
+        row.dataset.kind = kind;
+        row.innerHTML = `
       ${avatarHtml}
       <div class="chat-row-info">
-        <div class="chat-row-name">${escapeHtml(rowName)}${bdayTag}</div>
-        <div class="chat-row-meta">${escapeHtml(g.lastMessage || (g.isDirect ? "Start a conversation" : memberCount + " member" + (memberCount !== 1 ? "s" : "")))}</div>
+        <div class="chat-row-name">${nameHtml}</div>
+        <div class="chat-row-meta">${escapeHtml(metaText)}</div>
       </div>
       ${pendingRequests > 0 ? `<div class="chat-row-request-badge" title="Pending join requests">${pendingRequests}</div>` : ""}
-      <div class="chat-row-trailing"><span class="chat-row-time">${g.lastActivity ? escapeHtml(timeLabel(g.lastActivity)) : ""}</span>${unread ? '<span class="chat-row-unread-dot"></span>' : ""}</div>
+      <div class="chat-row-trailing"><span class="chat-row-time">${escapeHtml(timeText)}</span>${unread ? '<span class="chat-row-unread-dot"></span>' : ""}</div>
     `;
-    const activateRow = () => {
-      openChat(g.code);
-      if (pendingRequests > 0) membersBtn.click();
-    };
-    row.addEventListener("click", activateRow);
-    row.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault();
-      activateRow();
+        const activateRow = () => {
+          const code = row.dataset.code;
+          openChat(code);
+          if ((joinRequestCounts[code] || 0) > 0) membersBtn.click();
+        };
+        row.addEventListener("click", activateRow);
+        row.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          activateRow();
+        });
+        row.__bcChat = nextParts;
+        existingRows.set(g.code, row);
+      } else {
+        const prev = row.__bcChat || {};
+        if (row.classList.contains("active") !== active) row.classList.toggle("active", active);
+        if (row.dataset.kind !== kind) row.dataset.kind = kind;
+        if (row.getAttribute("aria-label") !== ariaLabel) row.setAttribute("aria-label", ariaLabel);
+        if (prev.avatarHtml !== avatarHtml) {
+          const oldAvatar = row.querySelector(":scope > .avatar");
+          const tpl = document.createElement("template");
+          tpl.innerHTML = avatarHtml;
+          const fresh = tpl.content.firstElementChild;
+          if (fresh) {
+            if (oldAvatar) row.replaceChild(fresh, oldAvatar);
+            else row.insertBefore(fresh, row.firstChild);
+          }
+        }
+        if (prev.nameHtml !== nameHtml) {
+          const nameEl = row.querySelector(".chat-row-name");
+          if (nameEl) nameEl.innerHTML = nameHtml;
+        }
+        if (prev.metaText !== metaText) {
+          const metaEl = row.querySelector(".chat-row-meta");
+          if (metaEl) metaEl.textContent = metaText;
+        }
+        if (prev.pendingRequests !== pendingRequests) {
+          let badge = row.querySelector(".chat-row-request-badge");
+          if (pendingRequests > 0) {
+            if (!badge) {
+              badge = document.createElement("div");
+              badge.className = "chat-row-request-badge";
+              badge.title = "Pending join requests";
+              const trailing = row.querySelector(".chat-row-trailing");
+              if (trailing && trailing.parentNode === row) row.insertBefore(badge, trailing);
+              else row.appendChild(badge);
+            }
+            badge.textContent = String(pendingRequests);
+          } else if (badge) {
+            badge.remove();
+          }
+        }
+        if (prev.timeText !== timeText) {
+          const timeEl = row.querySelector(".chat-row-time");
+          if (timeEl) timeEl.textContent = timeText;
+        }
+        if (prev.unread !== !!unread) {
+          const trailing = row.querySelector(".chat-row-trailing");
+          const dot = row.querySelector(".chat-row-unread-dot");
+          if (unread) {
+            if (!dot && trailing) {
+              const freshDot = document.createElement("span");
+              freshDot.className = "chat-row-unread-dot";
+              trailing.appendChild(freshDot);
+            }
+          } else if (dot) {
+            dot.remove();
+          }
+        }
+        row.__bcChat = nextParts;
+      }
+      desiredNodes.push(row);
     });
-    chatListEl.appendChild(row);
+  }
+  // Keep existing rows (and their avatars/images) in place — only move, add, or
+  // remove the nodes whose order or content actually changed.
+  let cursor = chatListEl.firstChild;
+  desiredNodes.forEach((node) => {
+    if (node === cursor) { cursor = cursor.nextSibling; return; }
+    chatListEl.insertBefore(node, cursor);
   });
+  while (cursor) {
+    const next = cursor.nextSibling;
+    cursor.remove();
+    cursor = next;
+  }
   const totalPendingRequests = Object.values(joinRequestCounts).reduce((sum, n) => sum + n, 0);
-  updateAppBadge(unreadCount + totalPendingRequests);
+  updateAppBadge(Object.keys(currentGroupsCache).length === 0 ? 0 : unreadCount + totalPendingRequests);
 }
 
 // ---------- create / join ----------
@@ -5218,6 +5791,23 @@ function openOrCreateDm(targetKey, targetName) {
     const finish = () => {
       db.ref("usergroups/" + myKey() + "/" + dmCode).set(true);
       db.ref("usergroups/" + targetKey + "/" + dmCode).set(true);
+      // v119: open with the chat's real record already in hand. Waiting for the
+      // usergroups listener left the header showing the previous conversation
+      // for a moment, which is what made "message a new person" look stuck on
+      // whoever was there before.
+      if (!currentGroupsCache[dmCode]) {
+        const known = alreadyExists && gsnap.val() ? Object.assign({ code: dmCode }, gsnap.val()) : null;
+        currentGroupsCache[dmCode] = known || {
+          code: dmCode,
+          name: [username, targetName].sort().join(" & "),
+          isDirect: true,
+          members: { [myKey()]: username, [targetKey]: targetName },
+          createdAt: Date.now(),
+          lastActivity: Date.now(),
+          lastSender: username
+        };
+        renderChatList();
+      }
       openChat(dmCode);
     };
     if (alreadyExists) {
@@ -5331,22 +5921,44 @@ const BOT_KEY = "bot";
 const BOT_NAME = "BetaChat Bot";
 function botDmCodeFor(userKey) { return "dm_" + [BOT_KEY, userKey].sort().join("_"); }
 
+let botDmEnsureTask = null; // { key, promise } — one ensure per account at a time
+// Resolves true only when a missing membership row was actually written, so callers can
+// tell a real repair from "nothing to do" or a refused/failed write. Never throws.
 function ensureBotDm() {
-  const code = botDmCodeFor(myKey());
+  const me = myKey();
+  if (!me) return Promise.resolve(false);
+  if (botDmEnsureTask && botDmEnsureTask.key === me) return botDmEnsureTask.promise;
+  const code = botDmCodeFor(me);
   // The server ensures the constant bot-name row during account setup.
   // Identity registrations are never created from the browser.
   db.ref("verified/" + BOT_KEY).once("value").then((snap) => {
-    if (!snap.exists()) db.ref("verified/" + BOT_KEY).set(true);
-  });
-  db.ref("groups/" + code).once("value").then((gsnap) => {
-    db.ref("usergroups/" + myKey() + "/" + code).set(true);
-    db.ref("botConversations/" + myKey()).set({ name: username, lastTs: Date.now() });
-    if (gsnap.exists()) return;
-    db.ref("groups/" + code).set({
+    if (!snap.exists()) db.ref("verified/" + BOT_KEY).set(true).catch(() => {});
+  }).catch(() => {});
+  const work = db.ref("groups/" + code).once("value").then((gsnap) => {
+    db.ref("usergroups/" + me + "/" + code).set(true).catch(() => {});
+    db.ref("botConversations/" + me).set({ name: username, lastTs: Date.now() }).catch(() => {});
+    if (gsnap.exists()) {
+      // v115: a Bot chat that exists but lost this account from `members` is unreadable and
+      // cannot be posted in (the rules require membership). Repair it instead of trusting
+      // that the group exists. The members rule allows a user to add their own key to a
+      // dm_*_<key> chat, so this heals on the next sign-in with no Admin step.
+      const g = gsnap.val() || {};
+      if (!g.members || !(me in g.members)) {
+        return db.ref("groups/" + code + "/members/" + me).set(username || me).then(() => {
+          if (activeChatCode === code) listenToMessages(code);
+          return true;
+        }).catch((err) => {
+          console.warn("[betachat] Bot chat membership repair was refused:", err && err.message);
+          return false;
+        });
+      }
+      return false;
+    }
+    return db.ref("groups/" + code).set({
       name: BOT_NAME,
       isDirect: true,
       isBotChat: true,
-      members: { [BOT_KEY]: BOT_NAME, [myKey()]: username },
+      members: { [BOT_KEY]: BOT_NAME, [me]: username },
       createdAt: Date.now(),
       lastActivity: Date.now(),
       lastSender: BOT_NAME
@@ -5354,9 +5966,26 @@ function ensureBotDm() {
       const welcome = `👋 Hi ${username}! আমি BetaChat Bot — যেকোনো সময় app ব্যবহার নিয়ে প্রশ্ন করতে পারেন (friend, group, story, verified badge, block ইত্যাদি নিয়ে)।
 
 Owner/admin-এর সাথে সরাসরি কথা বলতে চাইলে লিখুন "talk to admin" বা "contact owner" — আমি owner-কে জানিয়ে দেব।`;
-      db.ref("messages/" + code).push({ sender: BOT_NAME, ts: Date.now(), text: welcome });
+      return db.ref("messages/" + code).push({ sender: BOT_NAME, ts: Date.now(), text: welcome }).then(() => false);
+    }).catch((err) => {
+      console.warn("[betachat] Bot chat setup failed:", err && err.message);
+      return false;
     });
+  }).catch((err) => {
+    console.warn("[betachat] Bot chat check failed:", err && err.message);
+    return false;
   });
+  const task = { key: me };
+  task.promise = work.then((repaired) => {
+    if (botDmEnsureTask === task) botDmEnsureTask = null;
+    return repaired;
+  }, (err) => {
+    if (botDmEnsureTask === task) botDmEnsureTask = null;
+    console.warn("[betachat] Bot chat check failed:", err && err.message);
+    return false;
+  });
+  botDmEnsureTask = task;
+  return task.promise;
 }
 
 function botReplyFor(text) {
@@ -5475,9 +6104,7 @@ const BOT_ATTACHMENT_LIMIT = 2 * 1024 * 1024;
 const botMemoryCloudUnavailable = new Set();
 const botFeedbackCloudUnavailable = new Set();
 const botFeedbackSyncInFlight = new Set();
-const botRequestControllers = new Map();
-const botUserStoppedRequests = new Set();
-let activeBotRequestId = null;
+let botWorkingChatCode = null;
 let botMemoryDialogUid = null;
 let selectedBotAttachment = null;
 const botVisualQuestionIds = new Set();
@@ -5717,11 +6344,6 @@ document.getElementById("bot-attachment-send").addEventListener("click", async (
     sendButton.disabled = false;
   }
 });
-document.getElementById("bot-stop-btn").addEventListener("click", () => {
-  const requestId = activeBotRequestId, controller = requestId && botRequestControllers.get(requestId);
-  if (controller) { botUserStoppedRequests.add(requestId); controller.abort(); document.getElementById("bot-stop-btn").classList.add("hidden"); setSendStatus("", "Bot request stopped."); }
-});
-
 function handleBotMessage(userText, messageId, replyToId, options) {
   const user = firebase.auth().currentUser;
   if (!user) return;
@@ -5797,12 +6419,11 @@ function askAiBotFallback(userText, code, soft, messageId, replyToId, options) {
   const work = previous.catch(() => {}).then(async () => {
       if (!isCurrentSession()) return;
       let data = null;
-      const requestId = String(messageId || Date.now()) + ":" + Math.random().toString(36).slice(2, 8);
       const controller = new AbortController();
-      botRequestControllers.set(requestId, controller);
-      activeBotRequestId = requestId;
-      const stopButton = document.getElementById("bot-stop-btn");
-      if (code === activeChatCode) { stopButton.classList.remove("hidden"); setSendStatus("sending", "Bot is working…"); }
+      // v116: the status row stays quiet while the assistant is thinking; the chat
+      // header shows "typing…" exactly like a person typing in WhatsApp, and the
+      // status row is left for real send errors.
+      setBotWorking(code, true);
       let requestTimedOut = false;
       const timer = setTimeout(() => { requestTimedOut = true; controller.abort(); }, 12000);
       try {
@@ -5827,16 +6448,12 @@ function askAiBotFallback(userText, code, soft, messageId, replyToId, options) {
         // Network/provider failure is not a request for human escalation.
       } finally {
         clearTimeout(timer);
-        botRequestControllers.delete(requestId);
-        if (activeBotRequestId === requestId) { activeBotRequestId = null; stopButton.classList.add("hidden"); if (code === activeChatCode) setSendStatus("", ""); }
+        setBotWorking(code, false);
       }
       if (controller.signal.aborted) {
-        const stoppedByUser = botUserStoppedRequests.delete(requestId);
-        if (stoppedByUser && isCurrentSession()) return pushBotText(code, "উত্তর তৈরি থামানো হয়েছে। আবার চাইলে আগের প্রশ্নের “Retry / regenerate” বাটনে চাপ দিন।");
         if (requestTimedOut && isCurrentSession()) return options.attachment
           ? pushBotText(code, "দুঃখিত, ফাইলটি পড়তে বেশি সময় লাগছে। ছোট বা পরিষ্কার ফাইল বেছে আবার চেষ্টা করুন।")
           : unavailableFallback();
-        if (code === activeChatCode) setSendStatus("", "Bot request stopped.");
         return;
       }
       if (!isCurrentSession()) return;
@@ -6799,7 +7416,7 @@ function deleteStory(authorKey, storyId) {
 function openProfileView(key, fallbackName) {
   const p = profileFor(key, fallbackName);
   paintAvatar(profileviewAvatar, key, fallbackName);
-  profileviewName.innerHTML = escapeHtml(p.name) + verifiedBadgeHtml(key);
+  profileviewName.innerHTML = escapeHtml(p.name) + verifiedBadgeHtml(key) + sweetheartNameHtml(key);
   profileviewUsername.textContent = "@" + key;
   profileviewStatus.textContent = p.status || "";
   profileviewStatus.classList.toggle("hidden", !p.status);
@@ -6982,6 +7599,55 @@ function populateSearchSenders() {
 }
 
 function draftStorageKey(code) { return "betachat-draft-" + myKey() + "-" + code; }
+const draftRevisionByKey = new Map();
+function draftRevision(code) {
+  return draftRevisionByKey.get(draftStorageKey(code)) || 0;
+}
+function markDraftChanged(code) {
+  if (!code) return;
+  const key = draftStorageKey(code);
+  draftRevisionByKey.set(key, (draftRevisionByKey.get(key) || 0) + 1);
+}
+function captureDraftSnapshot(code) {
+  const key = draftStorageKey(code);
+  let value = null;
+  let storageValueKnown = true;
+  try { value = localStorage.getItem(key); } catch (_) { storageValueKnown = false; }
+  return { key, revision: draftRevision(code), value, storageValueKnown, inputValue: draftInput.value };
+}
+function draftSnapshotHasCurrentRevision(code, snapshot) {
+  return !!snapshot && snapshot.key === draftStorageKey(code) && snapshot.revision === draftRevision(code);
+}
+function draftSnapshotIsCurrent(code, snapshot) {
+  if (!draftSnapshotHasCurrentRevision(code, snapshot)) return false;
+  try { return localStorage.getItem(snapshot.key) === snapshot.value; } catch (_) { return false; }
+}
+function clearSentDraft(code, snapshot) {
+  if (!draftSnapshotHasCurrentRevision(code, snapshot)) return false;
+  let storageCleared = false;
+  try {
+    const expectedStoredValue = snapshot.storageValueKnown ? snapshot.value : snapshot.inputValue;
+    if (localStorage.getItem(snapshot.key) === expectedStoredValue) {
+      localStorage.removeItem(snapshot.key);
+      storageCleared = true;
+    }
+  } catch (_) {}
+  if (activeChatCode === code && draftSnapshotHasCurrentRevision(code, snapshot) &&
+      (!draftInput.value || draftInput.value === snapshot.inputValue)) {
+    draftInput.value = "";
+    autosizeDraft();
+    showDraftSaveStatus("", 0);
+  }
+  return storageCleared;
+}
+function restoreFailedMessageDraft(code, text) {
+  if (code !== activeChatCode || !text || draftInput.value) return null;
+  draftInput.value = text;
+  autosizeDraft();
+  markDraftChanged(code);
+  saveDraft();
+  return captureDraftSnapshot(code);
+}
 let draftSaveStatusTimer = null;
 function showDraftSaveStatus(message, delay) {
   if (!draftSaveStatus) return;
@@ -7000,7 +7666,7 @@ function saveDraft() {
   if (!activeChatCode) return;
   try {
     localStorage.setItem(draftStorageKey(activeChatCode), draftInput.value);
-    showDraftSaveStatus(draftInput.value ? "Draft saved on this device." : "", 600);
+    showDraftSaveStatus("", 0);
   } catch (_) {
     showDraftSaveStatus("Draft could not be saved on this device.", 600);
   }
@@ -7009,7 +7675,7 @@ function saveDraft() {
 function restoreDraft(code) {
   try {
     draftInput.value = localStorage.getItem(draftStorageKey(code)) || "";
-    showDraftSaveStatus(draftInput.value ? "Draft restored from this device." : "", 0);
+    showDraftSaveStatus("", 0);
   } catch (_) {
     draftInput.value = "";
     showDraftSaveStatus("Draft storage is unavailable on this device.", 0);
@@ -7071,6 +7737,20 @@ function clearTyping(code) {
   typingLastWriteAt = 0;                 // the next burst writes immediately
   try { typingFlagRef(code).remove(); } catch (_) {}
 }
+function setBotWorking(code, working) {
+  if (working) botWorkingChatCode = code;
+  else if (botWorkingChatCode === code) botWorkingChatCode = null;
+  if (!code || activeChatCode !== code) return;
+  const g = currentGroupsCache[code];
+  if (!g || !g.isBotChat) return;
+  if (working || botWorkingChatCode === code) {
+    setChatMetaText("typing…");
+    if (!chatMetaEl.classList.contains("typing")) chatMetaEl.classList.add("typing");
+  } else {
+    chatMetaEl.classList.remove("typing");
+    setChatMetaText("AI assistant");
+  }
+}
 function renderTypingIndicator(code, g, headerBase) {
   const val = typingSnapshot || {};
   const mine = val[myKey()];
@@ -7078,7 +7758,7 @@ function renderTypingIndicator(code, g, headerBase) {
   const others = Object.keys(val).filter((k) => k !== myKey() && typingIsFresh(val[k]));
   if (typingRecheckTimer) { clearTimeout(typingRecheckTimer); typingRecheckTimer = null; }
   if (others.length > 0) {
-    chatMetaEl.textContent = "typing…";
+    setChatMetaText("typing…");
     chatMetaEl.classList.add("typing");
     const soonest = Math.min.apply(null, others.map((k) => Number(val[k].at) + TYPING_STALE_MS - Date.now()));
     typingRecheckTimer = setTimeout(() => {
@@ -7088,14 +7768,43 @@ function renderTypingIndicator(code, g, headerBase) {
   }
   chatMetaEl.classList.remove("typing");
   if (g && g.isBotChat) {
-    chatMetaEl.textContent = "AI assistant";
+    // Bot replies show the same header typing indicator a person gets in WhatsApp.
+    if (botWorkingChatCode === code) {
+      setChatMetaText("typing…");
+      if (!chatMetaEl.classList.contains("typing")) chatMetaEl.classList.add("typing");
+    } else {
+      setChatMetaText("AI assistant");
+    }
   } else if (g && !g.isDirect) {
-    chatMetaEl.textContent = headerBase;
+    setChatMetaText(headerBase);
   } else if (g && g.isDirect) {
     const p = lastPresenceForChat;
     const online = p && p.state === "online";
-    chatMetaEl.innerHTML = `${presenceHiddenInDm(g) ? "" : `<span class="presence-dot ${online ? "online" : ""}"></span>` + (presenceLabel(p) || "offline")}${birthdayHeaderSuffix(g)}`;
+    setChatMetaHtml(`${presenceHiddenInDm(g) ? "" : `<span class="presence-dot ${online ? "online" : ""}"></span>` + (presenceLabel(p) || "offline")}${birthdayHeaderSuffix(g)}`);
   }
+}
+
+function setChatMetaText(text) {
+  const next = text || "";
+  if (chatMetaEl.textContent !== next) chatMetaEl.textContent = next;
+}
+function setChatMetaHtml(html) {
+  const next = html || "";
+  if (chatMetaEl.innerHTML !== next) chatMetaEl.innerHTML = next;
+}
+function messageIdsArriving(previousMessages, nextMessages, isFirstBatch) {
+  if (isFirstBatch) return new Set();
+  const previousIds = new Set(previousMessages.map((message) => message.id));
+  return new Set(nextMessages
+    .filter((message) => !previousIds.has(message.id))
+    .map((message) => message.id));
+}
+function messageRowMotion(id, arrivingMessageIds) {
+  const entering = arrivingMessageIds && arrivingMessageIds.has(id);
+  return {
+    classSuffix: entering ? " message-enter" : "",
+    styleAttribute: entering ? "" : ' style="animation:none"',
+  };
 }
 
 function openChat(code) {
@@ -7114,6 +7823,14 @@ function openChat(code) {
   emptyState.classList.add("hidden");
   chatView.classList.remove("hidden");
   messagesEl.innerHTML = ""; // don't show the previous chat's messages while the new ones load
+  parkedMessageRows.clear();
+  justOpenedChat = true;
+  suppressBottomScroll = false;
+  // v119: never inherit the previous conversation's chrome. The new chat's
+  // group record may not have loaded yet, so clear the cached header signature
+  // and the visible name/avatar/meta now instead of letting refreshChatHeader()
+  // short-circuit on a stale signature and leave the last person on screen.
+  resetChatChrome(code);
   document.getElementById("sidebar").classList.add("hide-mobile");
   backBtn.classList.add("show-mobile");
   clearReplyPreview();
@@ -7121,11 +7838,44 @@ function openChat(code) {
   applyWallpaper(code);
   renderChatList();
   messagePageLimit = MESSAGE_PAGE;
+  // Opening your OWN Bot chat re-checks its membership so a missing-members row heals even
+  // if the sign-in pass ran before the group listener painted the chat list. Healthy chats
+  // and other people's Bot chats (opened by an admin) skip this to avoid repeating the
+  // sign-in writes on every open.
+  const meNow = myKey();
+  if (meNow && code === botDmCodeFor(meNow)) {
+    const openGroup = currentGroupsCache[code];
+    if (!openGroup?.members || !(meNow in openGroup.members)) ensureBotDm();
+  }
   listenToMessages(code);
   markRead(code);
   // v106: a group may already carry a deletion request — show it on first open,
   // not only after some other listener happens to fire.
   refreshDeletionBanner();
+}
+
+// Clear every piece of per-chat chrome that is cached between renders. Called
+// whenever the open conversation changes, so a DM with a new person can never
+// show the previous person's name, photo, presence or verification badge.
+function resetChatChrome(code) {
+  const known = currentGroupsCache[code];
+  chatNameEl.__bcHeaderSig = null;
+  if (known) {
+    refreshChatHeader();
+    return;
+  }
+  // Unknown yet: blank it out rather than leave the last chat's identity.
+  chatNameEl.textContent = "";
+  chatNameEl.classList.remove("clickable");
+  chatNameEl.title = "";
+  avatarPaintCache.delete(avatarChat);
+  avatarChat.innerHTML = "";
+  avatarChat.style.background = "transparent";
+  avatarChat.classList.remove("clickable");
+  avatarChat.title = "";
+  setChatMetaText("");
+  chatMetaEl.classList.remove("typing");
+  refreshComposerBlockedState();
 }
 
 function closeActiveChat() {
@@ -7136,6 +7886,8 @@ function closeActiveChat() {
   chatView.classList.add("hidden");
   emptyState.classList.remove("hidden");
   document.getElementById("sidebar").classList.remove("hide-mobile");
+  chatNameEl.__bcHeaderSig = null;
+  avatarPaintCache.delete(avatarChat);
   cleanupChatListeners();
   renderChatList();
 }
@@ -7170,41 +7922,56 @@ function markRead(code) {
 function refreshComposerBlockedState() {
   const blocked = isBlocked(myKey());
   const reason = blockReasonFor(myKey());
-  draftInput.disabled = blocked;
-  sendBtn.disabled = blocked;
-  draftInput.placeholder = blocked
+  if (draftInput.disabled !== blocked) draftInput.disabled = blocked;
+  if (sendBtn.disabled !== blocked) sendBtn.disabled = blocked;
+  const placeholder = blocked
     ? ("You've been blocked" + (reason ? ": " + reason : " from sending messages"))
     : "Message";
+  if (draftInput.placeholder !== placeholder) draftInput.placeholder = placeholder;
 }
 
 function refreshChatHeader() {
   const g = currentGroupsCache[activeChatCode];
-  if (!g) return;
-  document.querySelectorAll(".bot-only-control").forEach((control) => control.classList.toggle("hidden", !g.isBotChat));
-  avatarChat.closest(".chat-header").classList.toggle("is-bot-chat", !!g.isBotChat);
+  if (!g) {
+    // The chat's record has not arrived yet (a just-created DM, a freshly opened
+    // chat). Clear what is on screen instead of keeping the previous person.
+    chatNameEl.__bcHeaderSig = null;
+    return;
+  }
+  const botChat = !!g.isBotChat;
+  document.querySelectorAll(".bot-only-control").forEach((control) => {
+    if (control.classList.contains("hidden") !== !botChat) control.classList.toggle("hidden", !botChat);
+  });
+  const headerEl = avatarChat.closest(".chat-header");
+  if (headerEl && headerEl.classList.contains("is-bot-chat") !== botChat) headerEl.classList.toggle("is-bot-chat", botChat);
   refreshComposerBlockedState();
   if (g.isDirect) {
     const otherKey = otherMemberKeys(g)[0];
     const fallback = (otherKey && g.members && g.members[otherKey]) || g.name;
     const p = profileFor(otherKey || g.name, fallback);
-    chatNameEl.innerHTML = escapeHtml(p.name) + verifiedBadgeHtml(otherKey || g.name);
-    paintAvatar(avatarChat, otherKey || g.name, fallback);
-    avatarChat.classList.add("clickable");
-    avatarChat.title = "View profile";
-    chatNameEl.classList.add("clickable");
-  } else {
-    chatNameEl.textContent = g.name;
-    chatNameEl.classList.remove("clickable");
-    if (g.photo) {
-      avatarChat.style.background = "transparent";
-      avatarChat.innerHTML = `<img src="${safeImageSrc(g.photo, "avatar")}" class="avatar-img" alt="" />`;
-    } else {
-      avatarChat.style.background = colorFromName(g.name);
-      avatarChat.innerHTML = "";
-      avatarChat.textContent = initials(g.name);
+    const nameHtml = escapeHtml(p.name) + verifiedBadgeHtml(otherKey || g.name) + (otherKey ? sweetheartNameHtml(otherKey) : "");
+    const sig = "dm\u0001" + nameHtml;
+    if (chatNameEl.__bcHeaderSig !== sig) {
+      chatNameEl.__bcHeaderSig = sig;
+      chatNameEl.innerHTML = nameHtml;
     }
-    avatarChat.classList.add("clickable");
-    avatarChat.title = "Change group photo";
+    paintAvatar(avatarChat, otherKey || g.name, fallback);
+    if (!avatarChat.classList.contains("clickable")) avatarChat.classList.add("clickable");
+    if (avatarChat.title !== "View profile") avatarChat.title = "View profile";
+    if (!chatNameEl.classList.contains("clickable")) chatNameEl.classList.add("clickable");
+  } else {
+    const sig = "group\u0001" + (g.name || "");
+    if (chatNameEl.__bcHeaderSig !== sig) {
+      chatNameEl.__bcHeaderSig = sig;
+      chatNameEl.textContent = g.name;
+    }
+    if (chatNameEl.classList.contains("clickable")) chatNameEl.classList.remove("clickable");
+    paintAvatarVisual(avatarChat,
+      g.photo ? safeImageSrc(g.photo, "avatar") : "",
+      colorFromName(g.name),
+      initials(g.name));
+    if (!avatarChat.classList.contains("clickable")) avatarChat.classList.add("clickable");
+    if (avatarChat.title !== "Change group photo") avatarChat.title = "Change group photo";
   }
 }
 
@@ -7393,8 +8160,16 @@ function refreshInstallUi() {
 }
 function renderInstallBanner() {
   if (!installBanner) return;
-  const dismissed = localStorage.getItem("betachat-install-dismissed") === "1";
-  if (dismissed || !canOfferInstall()) { installBanner.innerHTML = ""; installBanner.classList.add("hidden"); return; }
+  const dismissed = safeStorageGet("betachat-install-dismissed") === "1";
+  const active = !dismissed && canOfferInstall();
+  const sig = dismissed ? "dismissed" : active ? "shown" : "unavailable";
+  if (installBanner.__bcSig === sig) return;
+  installBanner.__bcSig = sig;
+  if (!active) {
+    if (installBanner.innerHTML !== "") installBanner.innerHTML = "";
+    installBanner.classList.add("hidden");
+    return;
+  }
   installBanner.innerHTML = "";
   const row = document.createElement("div");
   row.className = "install-banner-row";
@@ -7630,16 +8405,18 @@ function refreshDeletionBanner() {
     const overdue = Date.now() > Number(req.deadlineAt || 0);
     const label = el("deletion-banner-text");
     if (label) {
-      label.textContent = overdue
+      const labelText = overdue
         ? `${req.requestedByName || "The owner"} এই group মুছতে চেয়েছেন — সময় শেষ, এখনই মুছে ফেলা যাবে।`
         : `${req.requestedByName || "The owner"} এই group মুছতে চেয়েছেন। শেষ সময় ${deletionWhen(req.deadlineAt)} — তার আগে admin সিদ্ধান্ত না দিলে group নিজে থেকেই মুছে যাবে।`;
+      if (label.textContent !== labelText) label.textContent = labelText;
     }
     const approve = el("deletion-banner-approve");
     const keep = el("deletion-banner-keep");
     const withdraw = el("deletion-banner-withdraw");
     if (approve) {
       approve.classList.toggle("hidden", !iAmAdmin);
-      approve.textContent = overdue ? "Delete now" : "Approve";
+      const approveText = overdue ? "Delete now" : "Approve";
+      if (approve.textContent !== approveText) approve.textContent = approveText;
     }
     if (keep) keep.classList.toggle("hidden", !iAmAdmin);
     if (withdraw) withdraw.classList.toggle("hidden", !isOwner());
@@ -7894,6 +8671,7 @@ membersListEl.addEventListener("click", (e) => {
 function listenToMessages(code) {
   cleanupChatListeners();
   lastPresenceForChat = null;
+  let receivedMessages = false;
   const g = currentGroupsCache[code];
   let headerBase = "";
   if (g) {
@@ -7901,8 +8679,9 @@ function listenToMessages(code) {
     const memberCount = g.members ? Object.keys(g.members).length : 0;
     const broadcast = isBroadcastGroup(g); // v94
     headerBase = g.isBotChat ? "AI assistant" : g.isDirect ? "" : broadcast ? "📢 Announcement" : `${memberCount} member${memberCount !== 1 ? "s" : ""} · invite code ${g.code}`;
-    chatMetaEl.textContent = headerBase;
+    setChatMetaText(headerBase);
     chatMetaEl.classList.remove("typing");
+    if (g.isBotChat && botWorkingChatCode === code) setBotWorking(code, true);
     addMemberBtn.style.display = g.isDirect || broadcast ? "none" : "flex";
   groupEditBtn.style.display = g.isDirect || broadcast || (!isGroupAdmin(g, myKey()) && !isOwner()) ? "none" : "flex";
   const gl2 = el("chat-settings-group-label");
@@ -7922,7 +8701,7 @@ function listenToMessages(code) {
           lastPresenceForChat = p;
           if (!chatMetaEl.classList.contains("typing")) {
             const online = p && p.state === "online";
-            chatMetaEl.innerHTML = `${presenceHiddenInDm(g) ? "" : `<span class="presence-dot ${online ? "online" : ""}"></span>` + (presenceLabel(p) || "offline")}${birthdayHeaderSuffix(g)}`;
+            setChatMetaHtml(`${presenceHiddenInDm(g) ? "" : `<span class="presence-dot ${online ? "online" : ""}"></span>` + (presenceLabel(p) || "offline")}${birthdayHeaderSuffix(g)}`);
           }
         });
         presenceListenerOff = () => pref.off("value", pcb);
@@ -7999,10 +8778,12 @@ function listenToMessages(code) {
         }
         return true;
       })
-      .sort((a, b) => a.ts - b.ts);
-    const firstBatch = lastRenderedMsgs.length === 0;
+      .sort((a, b) => messageTimestampMs(a) - messageTimestampMs(b));
+    const firstBatch = !receivedMessages;
+    const arrivingMessageIds = messageIdsArriving(lastRenderedMsgs, msgs, firstBatch);
+    receivedMessages = true;
     lastRenderedMsgs = msgs;
-    renderMessages(msgs);
+    renderMessages(msgs, arrivingMessageIds);
     if (activeChatCode === code) markRead(code);
     scheduleDisappearingSweep(code, msgs);
     // Self-heal the chat-list preview if any message in view is deleted: a stale
@@ -8037,10 +8818,12 @@ function loadOlderMessages() {
         if (m.expiresAt && m.expiresAt <= now) { expireMessage(code, m); return false; }
         return true;
       })
-      .sort((a, b) => a.ts - b.ts);
+      .sort((a, b) => messageTimestampMs(a) - messageTimestampMs(b));
+    const arrivingMessageIds = messageIdsArriving(lastRenderedMsgs, msgs, loadingOlder);
     lastRenderedMsgs = msgs;
     loadingOlder = false;
-    renderMessages(msgs);
+    suppressBottomScroll = true; // keep the reader where they are, not at the bottom
+    renderMessages(msgs, arrivingMessageIds);
     // Loading an older page REPLACES the live listener, so this callback has to do everything
     // the live one does. It used to stop at rendering, which silently froze the read receipt
     // and the disappearing-message timers for the rest of the session.
@@ -8119,6 +8902,10 @@ function scheduleDisappearingSweep(code, msgs) {
 }
 
 let lastRenderedMsgs = [];
+// Set for the first render after a chat is opened, so the newest message is shown.
+let justOpenedChat = false;
+// Set by loadOlderMessages() so prepending an older page cannot scroll to the bottom.
+let suppressBottomScroll = false;
 // True while the user is reading the newest messages. Sampled on every scroll
 // so that it reflects the state *before* a resize.
 let readingLatest = true;
@@ -8141,8 +8928,13 @@ if (window.ResizeObserver) {
 }
 jumpLatestBtn.addEventListener("click", () => { messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: "smooth" }); jumpLatestBtn.classList.add("hidden"); });
 
+function messageTimestampMs(message) {
+  return message ? (validTimestampMs(message.ts) || 0) : 0;
+}
 function dateDividerLabel(ts) {
-  const d = new Date(ts);
+  const timestamp = validTimestampMs(ts);
+  if (timestamp === null) return "Date unavailable";
+  const d = new Date(timestamp);
   const now = new Date();
   const yest = new Date(now); yest.setDate(now.getDate() - 1);
   if (d.toDateString() === now.toDateString()) return "Today";
@@ -8250,6 +9042,10 @@ function messageTextHtml(text, g) {
 // paint on a throttled phone; ~0.6 s once the waste is gone). So: repaint only when the data
 // the list draws from actually changed, and never more than once per tick.
 function sameJson(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+// Message rows hidden by an active search are parked here instead of being
+// destroyed, so clearing the search restores the same nodes and their already
+// loaded photos instead of re-parsing the whole thread (and flickering).
+const parkedMessageRows = new Map(); // "<chatCode>\u0001<msgId>" -> row element
 let messageRepaintQueued = false;
 function requestMessageRepaint() {
   if (messageRepaintQueued) return;
@@ -8257,7 +9053,9 @@ function requestMessageRepaint() {
   setTimeout(() => { messageRepaintQueued = false; renderMessages(lastRenderedMsgs); }, 0);
 }
 
-function renderMessages(rawMsgs) {
+function renderMessages(rawMsgs, arrivingMessageIds) {
+  const followBottom = !suppressBottomScroll;
+  suppressBottomScroll = false;
   if (searchActive()) populateSearchSenders();
   const msgs = searchActive()
     ? rawMsgs.filter((m) => {
@@ -8290,30 +9088,79 @@ function renderMessages(rawMsgs) {
     if (hint) hint.textContent = messagesMayHaveOlder
       ? "Older messages have not been searched yet."
       : "Try another spelling, or clear the search.";
+    // Park the rows instead of destroying them: clearing the search restores
+    // the same nodes (and their already-loaded photos) instead of re-parsing
+    // the whole thread and flickering it back into place.
+    Array.from(messagesEl.children).forEach((child) => {
+      if (child.classList.contains("msg-row") && child.dataset.msgId) {
+        parkedMessageRows.set((activeChatCode || "") + "\u0001" + child.dataset.msgId, child);
+      }
+    });
     messagesEl.replaceChildren(empty);
     appendSearchOlderButton();
+    renderPinnedBanner();
+    updateJumpLatestButton();
     return;
   }
   const wasNearBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 140;
-  messagesEl.innerHTML = "";
-  appendSearchOlderButton();
-  if (messagesMayHaveOlder && !searchActive()) {
-    const older = document.createElement("button");
-    older.type = "button"; older.className = "button ghost load-older-btn"; older.textContent = "Load earlier messages";
-    older.addEventListener("click", loadOlderMessages);
-    messagesEl.appendChild(older);
+  // Rows hidden by an active search were parked (see the empty-search branch);
+  // pull them back so clearing the search restores the same nodes.
+  const chatKey = activeChatCode || "";
+  const existingNodes = new Map();
+  Array.from(messagesEl.children).forEach((child) => {
+    if (child.classList.contains("msg-row") && child.dataset.msgId) existingNodes.set("msg:" + child.dataset.msgId, child);
+    else if (child.classList.contains("system-msg-row") && child.dataset.sysId) existingNodes.set("sys:" + child.dataset.sysId, child);
+    else if (child.classList.contains("date-divider") && child.dataset.dateKey) existingNodes.set("divider:" + child.dataset.dateKey, child);
+    else if (child.classList.contains("search-older-btn")) existingNodes.set("control:search-older", child);
+    else if (child.classList.contains("load-older-btn")) existingNodes.set("control:older", child);
+    else if (child.classList.contains("empty-messages") || child.classList.contains("search-no-results")) existingNodes.set("control:empty", child);
+  });
+  // Unpark only the rows this render is going to need, so a different chat's
+  // parked rows are never injected into this thread.
+  msgs.forEach((m) => {
+    const key = "msg:" + m.id;
+    if (existingNodes.has(key)) return;
+    const parkKey = chatKey + "\u0001" + m.id;
+    const parked = parkedMessageRows.get(parkKey);
+    if (parked) {
+      parkedMessageRows.delete(parkKey);
+      existingNodes.set(key, parked);
+    }
+  });
+  const orderedItems = [];
+  const missingItems = [];
+  const pushControl = (key, className, text, disabled, onClick) => {
+    let node = existingNodes.get(key);
+    if (node) existingNodes.delete(key);
+    else {
+      node = document.createElement("button");
+      node.type = "button";
+      node.className = className;
+      node.addEventListener("click", onClick);
+    }
+    if (node.className !== className) node.className = className;
+    if (node.textContent !== text) node.textContent = text;
+    if (node.disabled !== disabled) node.disabled = disabled;
+    orderedItems.push(node);
+  };
+  if (searchActive() && messagesMayHaveOlder) {
+    pushControl("control:search-older", "button ghost load-older-btn search-older-btn", loadingOlder ? "Loading older messages…" : "Search older messages", loadingOlder, loadOlderMessages);
+  } else if (messagesMayHaveOlder && !searchActive()) {
+    pushControl("control:older", "button ghost load-older-btn", "Load earlier messages", false, loadOlderMessages);
   }
-  // Everything below is assembled as ONE string and parsed once. The list used to be built
-  // row by row with createElement + innerHTML per row, i.e. 300 separate HTML parses plus
-  // 300 live appends — measured at 747 ms for 300 messages on a 4x-throttled phone profile.
-  // Nothing in here attaches listeners to individual rows (the list uses event delegation),
-  // so a single parse is safe as well as fast.
-  const parts = [];
   if (msgs.length === 0) {
-    const div = document.createElement("div");
-    div.className = searchQuery ? "search-no-results" : "empty-messages";
-    div.textContent = searchQuery ? "No messages match your search." : "No messages yet. Say hello.";
-    messagesEl.appendChild(div);
+    let empty = existingNodes.get("control:empty");
+    if (empty) existingNodes.delete("control:empty");
+    const emptyClass = searchQuery ? "search-no-results" : "empty-messages";
+    const emptyText = searchQuery ? "No messages match your search." : "No messages yet. Say hello.";
+    if (!empty) {
+      empty = document.createElement("div");
+      empty.textContent = emptyText;
+    }
+    if (empty.className !== emptyClass) empty.className = emptyClass;
+    if (empty.textContent !== emptyText) empty.textContent = emptyText;
+    orderedItems.push(empty);
+    bcReconcileChildren(messagesEl, orderedItems);
     return;
   }
   const g = currentGroupsCache[activeChatCode];
@@ -8325,7 +9172,18 @@ function renderMessages(rawMsgs) {
   msgs.forEach((m, messageIndex) => {
     const dStr = new Date(m.ts).toDateString();
     if (dStr !== lastDateStr) {
-      parts.push('<div class="date-divider">' + escapeHtml(dateDividerLabel(m.ts)) + "</div>");
+      const dKey = "divider:" + dStr;
+      const dLabel = dateDividerLabel(m.ts);
+      const existingDivider = existingNodes.get(dKey);
+      if (existingDivider) {
+        existingNodes.delete(dKey);
+        if (existingDivider.textContent !== dLabel) existingDivider.textContent = dLabel;
+        orderedItems.push(existingDivider);
+      } else {
+        const item = { kind: "divider", html: '<div class="date-divider" data-date-key="' + escapeAttr(dStr) + '">' + escapeHtml(dLabel) + "</div>" };
+        missingItems.push(item);
+        orderedItems.push(item);
+      }
       lastDateStr = dStr;
       prevMsg = null; // don't group across a date divider
     }
@@ -8334,7 +9192,18 @@ function renderMessages(rawMsgs) {
     const isPinned = !!(g && g.pinnedMessageId === m.id);
 
     if (m.system) {
-      parts.push('<div class="system-msg-row">' + escapeHtml(m.text || "") + "</div>");
+      const sKey = "sys:" + m.id;
+      const sText = m.text || "";
+      const existingSys = existingNodes.get(sKey);
+      if (existingSys) {
+        existingNodes.delete(sKey);
+        if (existingSys.textContent !== sText) existingSys.textContent = sText;
+        orderedItems.push(existingSys);
+      } else {
+        const item = { kind: "sys", html: '<div class="system-msg-row" data-sys-id="' + escapeAttr(m.id) + '">' + escapeHtml(sText) + "</div>" };
+        missingItems.push(item);
+        orderedItems.push(item);
+      }
       prevMsg = null; // system messages never group with bubbles
       return;
     }
@@ -8343,8 +9212,6 @@ function renderMessages(rawMsgs) {
       prevMsg && messageSenderKey(prevMsg) === messageSenderKey(m) && !prevMsg.deleted && !m.deleted &&
       (m.ts - prevMsg.ts) < GROUP_WINDOW_MS
     );
-    const rowClass = "msg-row " + (mine ? "mine" : "theirs") + (grouped ? " grouped" : "");
-    const rowOpen = '<div class="' + rowClass + '" data-msg-id="' + escapeAttr(m.id) + '">';
 
     let ticksHtml = "";
     if (mine && !m.deleted) {
@@ -8419,7 +9286,7 @@ function renderMessages(rawMsgs) {
     }
 
     const reactions = reactionsCache[m.id] || {};
-    const reactionPills = Object.keys(reactions)
+    const reactionPills = m.deleted ? "" : Object.keys(reactions)
       .map((emoji) => {
         const users = reactions[emoji] || {};
         const count = Object.keys(users).length;
@@ -8437,8 +9304,7 @@ function renderMessages(rawMsgs) {
         if (messageSenderKey(msgs[q]) && messageSenderKey(msgs[q]) !== BOT_KEY) break;
       }
     }
-    const actionsHtml = m.deleted ? "" : `
-      <div class="msg-actions">
+    const actionsInner = m.deleted ? "" : `
         ${botAnswer && questionMessage && !isBotVisualQuestion(botFeatureUid() || "", questionMessage.id) ? `<button type="button" class="msg-action-btn bot-regenerate-btn" data-bot-regenerate="${escapeAttr(questionMessage.id)}" data-bot-quote="${escapeAttr(questionMessage.replyTo && questionMessage.replyTo.id || "")}" aria-label="Retry / regenerate" title="Retry / regenerate">↻</button>` : ""}
         <button class="msg-action-btn msg-react-btn" aria-label="React" title="React"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></button>
         <button class="msg-action-btn msg-reply-btn" aria-label="Reply" title="Reply"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></button>
@@ -8446,42 +9312,300 @@ function renderMessages(rawMsgs) {
         <button class="msg-action-btn msg-pin-btn${isPinned ? " is-pinned" : ""}" aria-label="${isPinned ? "Unpin" : "Pin"}" title="${isPinned ? "Unpin" : "Pin"}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
         ${mine ? `<button class="msg-action-btn msg-edit-btn" aria-label="Edit message" title="Edit message"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>` : ""}
         ${(mine || isSiteAdmin()) ? `<button class="msg-action-btn msg-delete-btn" aria-label="Delete message" title="Delete message"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>` : ""}
-      </div>
-    `;
+      `;
 
     const feedbackValue = botAnswer ? readBotFeedback(botFeatureUid() || "")[m.id] : null;
-    const botActionsHtml = botAnswer ? `<div class="bot-answer-actions">
+    const botActionsInner = botAnswer ? `
       <button type="button" class="bot-answer-control${feedbackValue && feedbackValue.rating === "helpful" ? " selected" : ""}" data-bot-feedback="helpful" data-bot-answer="${escapeAttr(m.id)}" aria-label="Helpful answer" aria-pressed="${feedbackValue && feedbackValue.rating === "helpful" ? "true" : "false"}" title="Helpful">👍</button>
       <button type="button" class="bot-answer-control${feedbackValue && feedbackValue.rating === "not-helpful" ? " selected" : ""}" data-bot-feedback="not-helpful" data-bot-answer="${escapeAttr(m.id)}" aria-label="Not helpful answer" aria-pressed="${feedbackValue && feedbackValue.rating === "not-helpful" ? "true" : "false"}" title="Not helpful">👎</button>
       ${questionMessage && isBotVisualQuestion(botFeatureUid() || "", questionMessage.id) ? '<span class="bot-answer-note">Choose the file again to retry.</span>' : ""}
-    </div>` : "";
-    parts.push(rowOpen + `
-      ${!mine && !m.deleted && !grouped ? `<div class="msg-sender" style="color:${senderColor}">${escapeHtml(senderLabel)}${verifiedBadgeHtml(senderKeyForBadge)}</div>` : ""}
-      <div class="msg-row-inner">
-        <div class="msg-bubble ${mine ? "mine" : "theirs"} ${((m.image && safeImageSrc(m.image)) || (m.video && isCloudUrl(m.video))) && !m.deleted ? "has-image" : ""} ${m.deleted ? "deleted" : ""}">${bubbleInner}</div>
-        ${actionsHtml}
-        ${!m.deleted ? `<button class="msg-actions-toggle" type="button" aria-label="Message actions" title="Message actions" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>` : ""}
-      </div>
-      ${reactionPills ? `<div class="reactions-row">${reactionPills}</div>` : ""}
-      ${botActionsHtml}
-      <div class="msg-time-row">
-        <span class="msg-time">${timeLabel(m.ts)}</span>
-        ${m.edited && !m.deleted ? '<span class="edited-tag">edited</span>' : ""}
-        ${m.forwarded && !m.deleted ? '<span class="forwarded-tag">forwarded</span>' : ""}
-        ${m.expiresAt && !m.deleted ? '<span class="disappear-tag" title="Disappears automatically">⏱</span>' : ""}
-        ${ticksHtml}
-      </div>
-    </div>`);
+    ` : "";
+
+    const timeInner = '<span class="msg-time">' + timeLabel(m.ts) + '</span>' +
+      (m.edited && !m.deleted ? '<span class="edited-tag">edited</span>' : "") +
+      (m.forwarded && !m.deleted ? '<span class="forwarded-tag">forwarded</span>' : "") +
+      (m.expiresAt && !m.deleted ? '<span class="disappear-tag" title="Disappears automatically">⏱</span>' : "") +
+      ticksHtml;
+    const showSender = !mine && !m.deleted && !grouped;
+    const senderInner = escapeHtml(senderLabel) + verifiedBadgeHtml(senderKeyForBadge);
+    const senderSig = showSender ? senderColor + "\u0001" + senderInner : "";
+    const bubbleHasImage = !!((m.image && safeImageSrc(m.image)) || (m.video && isCloudUrl(m.video))) && !m.deleted;
+    const bubbleClass = "msg-bubble " + (mine ? "mine" : "theirs") + (bubbleHasImage ? " has-image" : "") + (m.deleted ? " deleted" : "");
+    const spec = {
+      mine,
+      grouped,
+      deleted: !!m.deleted,
+      editing: !!(activeEdit && activeEdit.msgId === m.id),
+      senderSig,
+      senderColor,
+      senderInner,
+      bubbleClass,
+      bubbleInner,
+      actionsSig: actionsInner,
+      hasToggle: !m.deleted,
+      reactionPills,
+      botActionsSig: botActionsInner,
+      timeHtml: timeInner,
+    };
+
+    const rowKey = "msg:" + m.id;
+    const existingRow = existingNodes.get(rowKey);
+    if (existingRow) {
+      existingNodes.delete(rowKey);
+      patchMessageRow(existingRow, spec);
+      orderedItems.push(existingRow);
+    } else {      const motion = messageRowMotion(m.id, arrivingMessageIds);
+      const rowClass = "msg-row " + (mine ? "mine" : "theirs") + (grouped ? " grouped" : "") + motion.classSuffix;
+      const rowHtml = '<div class="' + rowClass + '" data-msg-id="' + escapeAttr(m.id) + '"' + motion.styleAttribute + '>' +
+        (senderSig ? '<div class="msg-sender" style="color:' + senderColor + '">' + senderInner + '</div>' : "") +
+        '<div class="msg-row-inner">' +
+          '<div class="' + bubbleClass + '">' + bubbleInner + '</div>' +
+          (actionsInner ? '<div class="msg-actions" role="group" aria-label="Message actions" hidden inert style="display:none">' + actionsInner + '</div>' : "") +
+          (!m.deleted ? bcMessageToggleHtml() : "") +
+        '</div>' +
+        (reactionPills ? '<div class="reactions-row">' + reactionPills + '</div>' : "") +
+        (botActionsInner ? '<div class="bot-answer-actions">' + botActionsInner + '</div>' : "") +
+        '<div class="msg-time-row">' + timeInner + '</div>' +
+      '</div>';
+      const item = { kind: "msg", html: rowHtml, spec };
+      missingItems.push(item);
+      orderedItems.push(item);
+    }
     prevMsg = m;
   });
-  messagesEl.insertAdjacentHTML("beforeend", parts.join(""));   // one parse, one reflow
+
+  if (missingItems.length) {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = missingItems.map((item) => item.html).join("");
+    const created = Array.from(tpl.content.children);
+    missingItems.forEach((item, index) => {
+      const node = created[index];
+      if (!node) return;
+      item.node = node;
+      if (item.spec) node.__bcMsg = item.spec;
+    });
+  }
+  const finalNodes = [];
+  orderedItems.forEach((entry) => {
+    if (!entry) return;
+    if (entry.nodeType === 1) finalNodes.push(entry);
+    else if (entry.node) finalNodes.push(entry.node);
+  });
+  // A search hides rows by filtering them out. Park those rows instead of
+  // dropping them so clearing the search brings the same nodes (and their
+  // decoded photos) back instead of re-parsing the thread.
+  if (searchActive()) {
+    const keep = new Set(finalNodes);
+    Array.from(messagesEl.children).forEach((child) => {
+      if (child.classList.contains("msg-row") && child.dataset.msgId && !keep.has(child)) {
+        parkedMessageRows.set(chatKey + "\u0001" + child.dataset.msgId, child);
+      }
+    });
+  }
+  bcReconcileChildren(messagesEl, finalNodes);
   const newest = msgs[msgs.length - 1];
-  if (wasNearBottom || (newest && messageSenderKey(newest) === myKey() && messageSenderKey(newest) !== "")) messagesEl.scrollTop = messagesEl.scrollHeight;
+  const newestIsMine = !!(newest && messageSenderKey(newest) === myKey() && messageSenderKey(newest) !== "");
+  // Follow the newest message only when the reader was already at the bottom,
+  // when they just sent this message, or when the chat view just opened.
+  // Loading an older page while scrolled up must not yank them to the bottom —
+  // loadOlderMessages() restores the reading position itself.
+  if (!suppressBottomScroll && followBottom && (wasNearBottom || newestIsMine || justOpenedChat)) messagesEl.scrollTop = messagesEl.scrollHeight;
+  justOpenedChat = false;
   renderPinnedBanner();
   updateJumpLatestButton();
-  // A realtime re-render just rebuilt the whole list; if we were mid-edit,
-  // re-apply the in-progress <input> so the edit isn't silently discarded.
-  if (activeEdit) applyEditInput(activeEdit.msgId);
+  // If we were mid-edit and a repaint rebuilt that message's bubble, re-apply
+  // the in-progress <input> so the edit isn't silently discarded. When the
+  // input is still intact we leave it alone (keeps focus and cursor position).
+  if (activeEdit) {
+    const editRow = messagesEl.querySelector(`.msg-row[data-msg-id="${CSS.escape(activeEdit.msgId)}"]`);
+    if (editRow && !editRow.querySelector(".msg-edit-input")) applyEditInput(activeEdit.msgId);
+  }
+}
+
+// ---------- incremental chat reconciliation helpers ----------
+function bcReconcileChildren(container, desiredNodes) {
+  let cursor = container.firstChild;
+  desiredNodes.forEach((node) => {
+    if (node === cursor) { cursor = cursor.nextSibling; return; }
+    container.insertBefore(node, cursor);
+  });
+  while (cursor) {
+    const next = cursor.nextSibling;
+    cursor.remove();
+    cursor = next;
+  }
+}
+function bcDirectChild(parent, className) {
+  for (let node = parent.firstElementChild; node; node = node.nextElementSibling) {
+    if (node.classList.contains(className)) return node;
+  }
+  return null;
+}
+function bcMessageToggleHtml() {
+  return '<button class="msg-actions-toggle" type="button" aria-label="Show message actions" title="Show message actions" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>';
+}
+function closeMessageActions(row, restoreFocus) {
+  const actions = row && row.querySelector(".msg-actions");
+  const toggle = row && row.querySelector(".msg-actions-toggle");
+  if (actions) {
+    actions.classList.remove("force-show");
+    actions.hidden = true;
+    actions.inert = true;
+    actions.style.display = "none";
+  }
+  if (toggle) {
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-label", "Show message actions");
+    toggle.title = "Show message actions";
+    if (restoreFocus) toggle.focus();
+  }
+}
+function closeAllMessageActions(exceptRow) {
+  document.querySelectorAll(".msg-actions.force-show").forEach((actions) => {
+    const row = actions.closest(".msg-row");
+    if (row !== exceptRow) closeMessageActions(row, false);
+  });
+}
+function setMessageActionsOpen(row, open) {
+  const actions = row && row.querySelector(".msg-actions");
+  const toggle = row && row.querySelector(".msg-actions-toggle");
+  if (!actions || !toggle) return;
+  if (open) {
+    closeAllMessageActions(row);
+    actions.hidden = false;
+    actions.inert = false;
+    actions.style.display = "";
+    actions.classList.add("force-show");
+    toggle.setAttribute("aria-expanded", "true");
+    toggle.setAttribute("aria-label", "Hide message actions");
+    toggle.title = "Hide message actions";
+  } else closeMessageActions(row, false);
+}
+function patchMessageRow(row, spec) {
+  const prev = row.__bcMsg || {};
+  if (row.classList.contains("mine") !== spec.mine) row.classList.toggle("mine", spec.mine);
+  if (row.classList.contains("theirs") !== !spec.mine) row.classList.toggle("theirs", !spec.mine);
+  if (row.classList.contains("grouped") !== spec.grouped) row.classList.toggle("grouped", spec.grouped);
+
+  if (prev.senderSig !== spec.senderSig) {
+    let sender = bcDirectChild(row, "msg-sender");
+    if (!spec.senderSig) {
+      if (sender) sender.remove();
+    } else {
+      if (!sender) {
+        sender = document.createElement("div");
+        sender.className = "msg-sender";
+        row.insertBefore(sender, row.firstChild);
+      }
+      sender.setAttribute("style", "color:" + spec.senderColor);
+      sender.innerHTML = spec.senderInner;
+    }
+  }
+
+  const inner = bcDirectChild(row, "msg-row-inner");
+  let bubble = inner ? bcDirectChild(inner, "msg-bubble") : null;
+  let timeRow = row.querySelector(".msg-time-row");
+  const timeExisted = !!timeRow;
+  const editInput = bubble ? bubble.querySelector(".msg-edit-input") : null;
+  if (inner && bubble) {
+    // An in-progress edit owns the bubble. Rewriting it would throw away the
+    // text the person is typing, so only rebuild when the data changed or when
+    // the edit has ended (Escape, blur, commit) and the input must go away.
+    const keepEditing = spec.editing && !!editInput;
+    const editEnded = !!editInput && !spec.editing;
+    if ((prev.bubbleInner !== spec.bubbleInner && !keepEditing) || editEnded || (spec.deleted && editInput)) {
+      bubble.innerHTML = spec.bubbleInner;
+    }
+    if (prev.bubbleClass !== spec.bubbleClass) bubble.className = spec.bubbleClass;
+
+    if (prev.actionsSig !== spec.actionsSig) {
+      let actions = bcDirectChild(inner, "msg-actions");
+      if (actions) closeMessageActions(row);
+      if (!spec.actionsSig) {
+        if (actions) actions.remove();
+      } else {
+        if (!actions) {
+          actions = document.createElement("div");
+          actions.className = "msg-actions";
+          actions.setAttribute("role", "group");
+          actions.setAttribute("aria-label", "Message actions");
+          actions.hidden = true;
+          actions.inert = true;
+          actions.style.display = "none";
+          const toggleBefore = bcDirectChild(inner, "msg-actions-toggle");
+          inner.insertBefore(actions, toggleBefore || null);
+        }
+        actions.innerHTML = spec.actionsSig;
+        closeMessageActions(row, false);
+      }
+    }
+
+    const toggleNow = bcDirectChild(inner, "msg-actions-toggle");
+    if (spec.hasToggle && !toggleNow) {
+      const holder = document.createElement("div");
+      holder.innerHTML = bcMessageToggleHtml();
+      const fresh = holder.firstElementChild;
+      if (fresh) inner.appendChild(fresh);
+    } else if (!spec.hasToggle && toggleNow) {
+      toggleNow.remove();
+    }
+  }
+
+  if (prev.reactionPills !== spec.reactionPills) {
+    let reactionsRow = bcDirectChild(row, "reactions-row");
+    if (!spec.reactionPills) {
+      if (reactionsRow) reactionsRow.remove();
+    } else {
+      if (!reactionsRow) {
+        reactionsRow = document.createElement("div");
+        reactionsRow.className = "reactions-row";
+        const botRow = bcDirectChild(row, "bot-answer-actions");
+        if (botRow) row.insertBefore(reactionsRow, botRow);
+        else if (inner) row.insertBefore(reactionsRow, inner.nextSibling);
+        else row.appendChild(reactionsRow);
+      }
+      reactionsRow.innerHTML = spec.reactionPills;
+    }
+  }
+  if (prev.botActionsSig !== spec.botActionsSig) {
+    closeMessageActions(row);
+    let botRow = bcDirectChild(row, "bot-answer-actions");
+    if (!spec.botActionsSig) {
+      if (botRow) botRow.remove();
+    } else {
+      if (!botRow) {
+        botRow = document.createElement("div");
+        botRow.className = "bot-answer-actions";
+        botRow.hidden = true;
+        botRow.inert = true;
+        botRow.style.display = "none";
+        const reactionsRow = bcDirectChild(row, "reactions-row");
+        const anchor = reactionsRow ? reactionsRow.nextSibling : (inner ? inner.nextSibling : null);
+        row.insertBefore(botRow, anchor);
+      }
+      botRow.innerHTML = spec.botActionsSig;
+    }
+  }
+
+  if (!timeRow) {
+    timeRow = document.createElement("div");
+    timeRow.className = "msg-time-row";
+    timeRow.innerHTML = spec.timeHtml;
+  } else if (!timeExisted || prev.timeHtml !== spec.timeHtml) {
+    timeRow.innerHTML = spec.timeHtml;
+  }
+  if (spec.deleted) {
+    if (timeRow.parentNode !== row || timeRow !== row.lastElementChild) row.appendChild(timeRow);
+  } else if (inner && !spec.editing) {
+    // While the edit input owns the bubble there is nowhere to put the time
+    // row (applyEditInput() replaced the bubble content); it is restored with
+    // the message text when the edit ends.
+    const targetBubble = bcDirectChild(inner, "msg-bubble");
+    if (targetBubble && (timeRow.parentNode !== targetBubble || timeRow !== targetBubble.lastElementChild)) {
+      targetBubble.appendChild(timeRow);
+    }
+  }
+  row.__bcMsg = spec;
 }
 
 // ---------- reactions ----------
@@ -8809,6 +9933,7 @@ messagesEl.addEventListener("click", (e) => {
   const row = e.target.closest(".msg-row");
   if (!row) return;
   const msgId = row.dataset.msgId;
+  if (e.target.closest(".msg-actions") && !e.target.closest(".msg-actions-toggle")) closeMessageActions(row, false);
   const feedbackButton = e.target.closest("[data-bot-feedback]");
   if (feedbackButton) { saveBotFeedback(feedbackButton.dataset.botAnswer, feedbackButton.dataset.botFeedback); return; }
   const regenerateButton = e.target.closest("[data-bot-regenerate]");
@@ -8864,34 +9989,69 @@ messagesEl.addEventListener("click", (e) => {
   // button does one thing: open/close that same row.
   const toggle = e.target.closest(".msg-actions-toggle");
   if (toggle) {
-    const actions = row.querySelector(".msg-actions");
-    if (actions) {
-      const willShow = !actions.classList.contains("force-show");
-      document.querySelectorAll(".msg-actions.force-show").forEach((el) => el.classList.remove("force-show"));
-      document.querySelectorAll('.msg-actions-toggle[aria-expanded="true"]').forEach((el) => el.setAttribute("aria-expanded", "false"));
-      if (willShow) { actions.classList.add("force-show"); toggle.setAttribute("aria-expanded", "true"); }
-    }
+    setMessageActionsOpen(row, toggle.getAttribute("aria-expanded") !== "true");
     return;
   }
-  // Tapping the bubble itself (not a link/image inside it) toggles the
-  // delete/edit/reply/pin row — hover doesn't work on touch devices, so
-  // without this there'd be no way to reach those actions on mobile.
-  const bubble = e.target.closest(".msg-bubble");
-  if (bubble && !e.target.closest(".msg-file") && !e.target.closest(".msg-quote")) {
-    const actions = row.querySelector(".msg-actions");
-    if (actions) {
-      const willShow = !actions.classList.contains("force-show");
-      document.querySelectorAll(".msg-actions.force-show").forEach((el) => el.classList.remove("force-show"));
-      if (willShow) actions.classList.add("force-show");
-    }
-  }
 });
-// Tapping anywhere outside a message bubble closes any open action row.
+// Outside click and Escape close the single open action disclosure.
 document.addEventListener("click", (e) => {
-  if (e.target.closest(".msg-bubble") || e.target.closest(".msg-actions") || e.target.closest(".msg-actions-toggle")) return;
-  document.querySelectorAll(".msg-actions.force-show").forEach((el) => el.classList.remove("force-show"));
-  document.querySelectorAll('.msg-actions-toggle[aria-expanded="true"]').forEach((el) => el.setAttribute("aria-expanded", "false"));
+  if (e.target.closest(".msg-actions") || e.target.closest(".msg-actions-toggle")) return;
+  closeAllMessageActions(null);
 });
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  const actions = document.querySelector(".msg-actions.force-show");
+  if (!actions) return;
+  e.preventDefault();
+  closeMessageActions(actions.closest(".msg-row"), true);
+});
+
+// A right swipe on message content is a shortcut for the existing reply flow.
+// Do not capture the pointer or cancel native scrolling: vertical intent,
+// interactive descendants and pointer cancellation always abort the gesture.
+function messageSwipeIntent(dx, dy, threshold) {
+  const limit = threshold || 64;
+  return dx >= limit && dx > Math.abs(dy) * 1.3;
+}
+let replySwipe = null;
+function clearReplySwipe() {
+  if (replySwipe && replySwipe.row) replySwipe.row.classList.remove("swipe-reply-ready");
+  replySwipe = null;
+}
+messagesEl.addEventListener("pointerdown", (e) => {
+  if (e.pointerType !== "touch" || e.isPrimary === false) return;
+  const bubble = e.target.closest ? e.target.closest(".msg-bubble") : null;
+  const row = bubble && bubble.closest(".msg-row");
+  if (!row || e.target.closest('button,a,input,textarea,select,[contenteditable="true"],.msg-quote,.msg-file,.msg-audio,.msg-image,.poll-option')) return;
+  clearReplySwipe();
+  replySwipe = { id: row.dataset.msgId, row, pointerId: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, canceled: false };
+});
+messagesEl.addEventListener("pointermove", (e) => {
+  if (!replySwipe || e.pointerId !== replySwipe.pointerId) return;
+  replySwipe.dx = e.clientX - replySwipe.x;
+  replySwipe.dy = e.clientY - replySwipe.y;
+  if (Math.abs(replySwipe.dy) > 12 && Math.abs(replySwipe.dy) > Math.abs(replySwipe.dx)) {
+    replySwipe.canceled = true;
+    clearReplySwipe();
+    return;
+  }
+  if (replySwipe.dx < -12 || Math.abs(replySwipe.dy) > 36) {
+    replySwipe.canceled = true;
+    clearReplySwipe();
+    return;
+  }
+  if (replySwipe.dx > 18) replySwipe.row.classList.add("swipe-reply-ready");
+});
+messagesEl.addEventListener("pointerup", (e) => {
+  if (!replySwipe || e.pointerId !== replySwipe.pointerId) return;
+  const swipe = replySwipe;
+  const dx = e.clientX - swipe.x;
+  const dy = e.clientY - swipe.y;
+  clearReplySwipe();
+  if (!swipe.canceled && messageSwipeIntent(dx, dy, 64)) startReply(swipe.id);
+});
+messagesEl.addEventListener("pointercancel", clearReplySwipe);
+messagesEl.addEventListener("lostpointercapture", clearReplySwipe);
 
 // full-screen photo preview
 function openLightbox(src) {
@@ -8990,6 +10150,7 @@ draftInput.addEventListener("input", () => {
   draftCount.textContent = draftInput.value.length + " / 4000";
   draftCount.classList.toggle("hidden", draftInput.value.length < 3000);   // near the 4,000 cap the rules enforce
   renderMentionPicker();
+  markDraftChanged(activeChatCode);
   saveDraft();
   if (!activeChatCode) return;
   const typedIn = activeChatCode;
@@ -9006,27 +10167,50 @@ function renderMentionPicker() {
   if (!options.length) { mentionPicker.classList.add("hidden"); return; }
   mentionPicker.innerHTML = options.map((m) => `<button data-key="${escapeAttr(m.key)}">@${escapeHtml(m.name)}</button>`).join(""); mentionPicker.classList.remove("hidden");
 }
-mentionPicker.addEventListener("click", (e) => { const b=e.target.closest("button[data-key]"); if(!b) return; const g=currentGroupsCache[activeChatCode]; const name=profileFor(b.dataset.key,g.members[b.dataset.key]).name; draftInput.value=draftInput.value.replace(/@[^@\s]*$/, "@"+name+" "); mentionPicker.classList.add("hidden"); draftInput.focus(); });
+mentionPicker.addEventListener("click", (e) => { const b=e.target.closest("button[data-key]"); if(!b) return; const g=currentGroupsCache[activeChatCode]; const name=profileFor(b.dataset.key,g.members[b.dataset.key]).name; draftInput.value=draftInput.value.replace(/@[^@\s]*$/, "@"+name+" "); mentionPicker.classList.add("hidden"); draftInput.dispatchEvent(new Event("input", { bubbles: true })); draftInput.focus(); });
 
 // v99: a rules refusal used to say only "you may no longer be able to post" and
-// leave everyone guessing. When the server refuses, check the two rows that can
-// explain it — blocked/<me> and uids/<uid> (missing mapping = needs account
-// repair) — and say WHICH one it actually is. Read-only, best-effort, cheap.
-function explainPermanentSendRefusal() {
+// leave everyone guessing. When the server refuses, check the rows that can
+// explain it — blocked/<me>, uids/<uid> (missing mapping = needs account
+// repair), and the chat's members list — and say WHICH one it actually is.
+// v115 adds the membership check: a Bot chat whose members lost the account
+// (seen on a real account) looked empty and refused every message. That case
+// is now named and, for the Bot chat, repaired automatically.
+// Read-only apart from the Bot membership repair; best-effort, cheap.
+function explainPermanentSendRefusal(code) {
   try {
-    db.ref("blocked/" + myKey()).once("value").then((bs) => {
+    const me = myKey();
+    if (!me) return;
+    // A stale answer must never paint the chat the person is looking at now.
+    const say = (text) => { if (code === activeChatCode) setSendStatus("error", text); };
+    db.ref("blocked/" + me).once("value").then((bs) => {
       if (bs.exists()) {
         refreshComposerBlockedState();
-        const reason = blockReasonFor(myKey());
-        setSendStatus("error", "Your account is blocked from posting messages" + (reason ? ": " + reason : "."));
+        const reason = blockReasonFor(me);
+        say("Your account is blocked from posting messages" + (reason ? ": " + reason : "."));
         return null;
       }
       const uidNow = (typeof firebase !== "undefined" && firebase.auth().currentUser && firebase.auth().currentUser.uid) || "";
       if (!uidNow) return null;
       return db.ref("uids/" + uidNow).once("value").then((us) => {
         if (!us.exists()) {
-          setSendStatus("error", "This account is missing its identity mapping — the owner can fix it in Manage Users (account repair), then you may post again.");
+          say("This account is missing its identity mapping — the owner can fix it in Manage Users (account repair), then you may post again.");
+          return null;
         }
+        if (!code) return null;
+        return db.ref("groups/" + code).once("value").then((gs) => {
+          const g = gs.val();
+          if (!g) { say("This chat no longer exists, so your message wasn’t sent."); return; }
+          if (g.members && me in g.members) return;
+          if (g.isBotChat && code === botDmCodeFor(me)) {
+            return ensureBotDm().then((repaired) => {
+              say(repaired
+                ? "Your account was missing from this Bot chat — it’s been repaired. Your words are back in the box; tap send again."
+                : "Your account is missing from this Bot chat, so your message wasn’t sent. It couldn’t be repaired automatically — an Admin can fix it.");
+            });
+          }
+          say("Your account is no longer a member of this chat, so your message wasn’t sent.");
+        });
       });
     }).catch(() => {});
   } catch (_) {}
@@ -9085,23 +10269,39 @@ function pinMessage(msgId) {
   db.ref("groups/" + activeChatCode + "/pinnedMessageId").set(alreadyPinned ? null : msgId);
 }
 
+let pinnedFetchKey = "";
 function renderPinnedBanner() {
   const g = currentGroupsCache[activeChatCode];
   const pinnedId = g && g.pinnedMessageId;
-  if (!pinnedId) { pinnedBanner.classList.add("hidden"); return; }
+  if (!pinnedId) {
+    pinnedFetchKey = "";
+    if (!pinnedBanner.classList.contains("hidden")) pinnedBanner.classList.add("hidden");
+    return;
+  }
   const show = (m) => {
-    if (!m || m.deleted) { pinnedBanner.classList.add("hidden"); return; }
-    pinnedBannerText.textContent = (messageSenderKey(m) === myKey() && messageSenderKey(m) !== "" ? "You: " : m.sender + ": ") + previewTextFor(m);
-    pinnedBanner.classList.remove("hidden");
+    if (!m || m.deleted) {
+      // Keep the key: a pinned message that is gone or deleted would otherwise
+      // be re-fetched on every render (one database read per repaint).
+      if (!pinnedBanner.classList.contains("hidden")) pinnedBanner.classList.add("hidden");
+      return;
+    }
+    const nextText = (messageSenderKey(m) === myKey() && messageSenderKey(m) !== "" ? "You: " : m.sender + ": ") + previewTextFor(m);
+    if (pinnedBannerText.textContent !== nextText) pinnedBannerText.textContent = nextText;
+    if (pinnedBanner.classList.contains("hidden")) pinnedBanner.classList.remove("hidden");
   };
   const loaded = lastRenderedMsgs.find((x) => x.id === pinnedId);
-  if (loaded) { show(loaded); return; }
+  if (loaded) { pinnedFetchKey = ""; show(loaded); return; }
   // Pinned message is older than the loaded page — fetch just that one.
   const code = activeChatCode;
+  const fetchKey = code + "\u0001" + pinnedId;
+  if (pinnedFetchKey === fetchKey) return;
+  pinnedFetchKey = fetchKey;
   db.ref("messages/" + code + "/" + pinnedId).once("value").then((snap) => {
     if (activeChatCode !== code) return;
     show(snap.exists() ? Object.assign({ id: pinnedId }, snap.val()) : null);
-  }).catch(() => pinnedBanner.classList.add("hidden"));
+  }).catch(() => {
+    if (!pinnedBanner.classList.contains("hidden")) pinnedBanner.classList.add("hidden");
+  });
 }
 pinnedBanner.addEventListener("click", (e) => {
   if (e.target.closest("#pinned-banner-unpin")) return;
@@ -9138,10 +10338,16 @@ function sendMessage() {
   const text = draftInput.value.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   if (!text || !activeChatCode) return;
   if (alertIfBlocked()) return;
-  if (navigator.onLine) draftInput.value = ""; autosizeDraft();
+  const draftSnapshot = captureDraftSnapshot(activeChatCode);
+  if (navigator.onLine) {
+    draftInput.value = "";
+    // A pending autosave notice belongs to the text just sent, not the now-empty composer.
+    showDraftSaveStatus("", 0);
+  }
+  autosizeDraft();
   clearTimeout(typingTimeout);
   clearTyping(activeChatCode);
-  pushMessage({ text });
+  pushMessage({ text }, undefined, undefined, draftSnapshot);
 }
 
 // The message is put together ONCE, when the person presses send — not again at the moment it
@@ -9159,12 +10365,13 @@ function prepareMessage(code, extra) {
   return msg;
 }
 
-function pushMessage(extra, targetCode, queued) {
+function pushMessage(extra, targetCode, queued, draftSnapshotArg) {
   // targetCode is set only by the queue draining: a message written in another chat must go
   // to THAT chat, whatever is on screen now.
   const code = targetCode || activeChatCode;
   if (!code) { if (queued) outgoingQueue.unshift(queued); return Promise.resolve(); }
   if (alertIfBlocked()) { if (queued) outgoingQueue.unshift(queued); return Promise.resolve(); }
+  let draftSnapshot = (queued && queued.draftSnapshot) || draftSnapshotArg || captureDraftSnapshot(code);
   const msg = queued ? queued.msg : prepareMessage(code, extra);
   // A queued message belongs to the account that wrote it. If the session changed while it
   // waited — sign-out, an expired session, another account signing in — sending it would put
@@ -9180,7 +10387,7 @@ function pushMessage(extra, targetCode, queued) {
   // before this: one message, a lost reply, Retry, and the chat showed it twice. One message,
   // one key: the retry overwrites the same row with the same words instead of adding one.
   const key = queued ? queued.key : db.ref("messages/" + code).push().key;
-  const entry = () => ({ code, msg, key, dedupeOn: extra });
+  const entry = () => ({ code, msg, key, dedupeOn: extra, draftSnapshot });
   if (outgoingMessage) {
     // Another send is still in flight. This used to return silently and the message was
     // simply gone — no error, no retry, nothing on screen. Now it waits its turn.
@@ -9208,16 +10415,8 @@ function pushMessage(extra, targetCode, queued) {
   // delivered, and tapping Retry sent it a second time.
   return db.ref("messages/" + code + "/" + key).set(msg)
     .then(() => {
-      try { localStorage.removeItem(draftStorageKey(code)); } catch (_) {}
+      if (msg.text) clearSentDraft(code, draftSnapshot);
       if (code === activeChatCode) {
-        // A message that waited offline leaves its words in the draft box, so a closed app
-        // cannot lose them. Now that they are actually sent, clear the box — but only if it
-        // still holds exactly those words, so anything typed since is never thrown away.
-        if (msg.text && draftInput.value.trim() === msg.text.trim()) {
-          draftInput.value = "";
-          autosizeDraft();
-          showDraftSaveStatus("", 0);
-        }
         setSendStatus("success", "Sent");
         setTimeout(() => setSendStatus("", ""), 900);
       } else {
@@ -9258,9 +10457,9 @@ function pushMessage(extra, targetCode, queued) {
       // work and no way to dismiss it, so the words go back in the box instead.
       const permanent = !!(err && (err.code === "PERMISSION_DENIED" || /permission[ _-]?denied/i.test(err.message || "")));
       if (permanent) {
-        explainPermanentSendRefusal();
+        explainPermanentSendRefusal(code);
         if (code === activeChatCode) {
-          if (msg.text && !draftInput.value) { draftInput.value = msg.text; autosizeDraft(); }
+          if (msg.text && !draftInput.value) restoreFailedMessageDraft(code, msg.text);
           setSendStatus("error", "Couldn’t send that — you may no longer be able to post in this chat. Your words are back in the box.");
         } else {
           const g3 = currentGroupsCache[code];
@@ -9268,10 +10467,12 @@ function pushMessage(extra, targetCode, queued) {
         }
         return;                                  // nothing waiting: no banner, no dead Retry
       }
-      failedOutgoing.push({ code, msg, key });   // the same key: Retry overwrites, never doubles
+      if (code === activeChatCode && msg.text && !draftInput.value) {
+        draftSnapshot = restoreFailedMessageDraft(code, msg.text) || draftSnapshot;
+      }
+      failedOutgoing.push({ code, msg, key, draftSnapshot });   // same key + matching draft revision: Retry overwrites, never doubles
       updateConnectionUi();                      // show Retry, so "Tap Retry" is tappable
       if (code === activeChatCode) {
-        if (msg.text && !draftInput.value) { draftInput.value = msg.text; autosizeDraft(); }
         setSendStatus("error", "Message not sent — check your connection, then tap Retry.");
       }
     })
@@ -9485,14 +10686,14 @@ function mediaStillGoesTo(code, what) {
   showToast("Chat changed — " + what + " not sent.");
   return false;
 }
-// The composer may only be touched when its chat is still the one on screen: after a
-// mid-send switch the box belongs to the other chat, and clearing it would throw away
-// words typed there.
-function clearDraftIfSameChat(code) {
-  if (activeChatCode === code) { draftInput.value = ""; autosizeDraft(); }
+// The composer may only be cleared when the same chat and draft revision are still current;
+// a newer edit during the upload belongs to the person, not to this send.
+function clearDraftIfSameChat(code, snapshot) {
+  if (activeChatCode === code && draftSnapshotIsCurrent(code, snapshot)) { draftInput.value = ""; autosizeDraft(); }
 }
 function sendImageFile(file, caption) {
   const code = activeChatCode;
+  const draftSnapshot = captureDraftSnapshot(code);
   mediaUploadsInFlight++;
   setSendStatus("sending", "Preparing photo…");
   // 1280px @ q0.8: covers every phone screen (390pt at 3x = 1170px) and uploads about 40%
@@ -9505,12 +10706,12 @@ function sendImageFile(file, caption) {
     .then((dataUrl) => uploadToCloud(dataUrlToBlob(dataUrl), "chat", "photo.jpg", (pct) => setSendStatus("sending", "Uploading photo… " + pct + "%")).catch(() => null))
     .then((up) => {
       if (!mediaStillGoesTo(code, "photo")) return;
-      if (up) { clearDraftIfSameChat(code); setSendStatus("", ""); return pushMessage({ image: up.url, text: caption }); }
+      if (up) { clearDraftIfSameChat(code, draftSnapshot); setSendStatus("", ""); return pushMessage({ image: up.url, text: caption }, undefined, undefined, draftSnapshot); }
       return resizeFitDataUrl(file, 900, 0.7).then((small) => {
         if (small.length > 700000) { showToast("That photo is too large to send here (max ~700KB until cloud storage is switched on). Try a smaller one."); return; }
         if (!mediaStillGoesTo(code, "photo")) return;   // the shrink took long enough to switch chats
-        clearDraftIfSameChat(code); setSendStatus("", "");
-        return pushMessage({ image: small, text: caption });
+        clearDraftIfSameChat(code, draftSnapshot); setSendStatus("", "");
+        return pushMessage({ image: small, text: caption }, undefined, undefined, draftSnapshot);
       });
     })
     .catch((e) => { showToast((e && e.message) || "Couldn't read that image — try another one."); })
@@ -9518,20 +10719,21 @@ function sendImageFile(file, caption) {
 }
 function sendGenericFile(file, caption) {
   const code = activeChatCode;
+  const draftSnapshot = captureDraftSnapshot(code);
   mediaUploadsInFlight++;
   setSendStatus("sending", "Uploading " + file.name + "… 0%");
   return uploadToCloud(file, "file", file.name, (pct) => setSendStatus("sending", "Uploading " + file.name + "… " + pct + "%")).catch(() => null)
     .then((up) => {
       if (!mediaStillGoesTo(code, "file")) return;
-      if (up) { clearDraftIfSameChat(code); setSendStatus("", ""); return pushMessage({ file: up.url, fileName: file.name, fileSize: file.size, text: caption }); }
+      if (up) { clearDraftIfSameChat(code, draftSnapshot); setSendStatus("", ""); return pushMessage({ file: up.url, fileName: file.name, fileSize: file.size, text: caption }, undefined, undefined, draftSnapshot); }
       if (file.size > 700000) { showToast("That file is too large to send here (max ~700KB until cloud storage is switched on)."); return; }
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
           // Reading the file is asynchronous too — same guard, same reason.
           if (!mediaStillGoesTo(code, "file")) { resolve(); return; }
-          clearDraftIfSameChat(code); setSendStatus("", "");
-          resolve(pushMessage({ file: reader.result, fileName: file.name, fileSize: file.size, text: caption }));
+          clearDraftIfSameChat(code, draftSnapshot); setSendStatus("", "");
+          resolve(pushMessage({ file: reader.result, fileName: file.name, fileSize: file.size, text: caption }, undefined, undefined, draftSnapshot));
         };
         reader.onerror = () => reject(new Error("Couldn't read that file — try again."));
         reader.readAsDataURL(file);
@@ -9547,12 +10749,13 @@ function sendGenericFile(file, caption) {
 // ~700KB database row, and stuffing base64 into RTDB would burn the allowance.
 function sendVideoFile(file, caption) {
   const code = activeChatCode;
+  const draftSnapshot = captureDraftSnapshot(code);
   mediaUploadsInFlight++;
   setSendStatus("sending", "Uploading " + file.name + "\u2026 0%");
   return uploadToCloud(file, "video", file.name, (pct) => setSendStatus("sending", "Uploading " + file.name + "\u2026 " + pct + "%")).catch(() => null)
     .then((up) => {
       if (!mediaStillGoesTo(code, "video")) return;
-      if (up) { clearDraftIfSameChat(code); setSendStatus("", ""); return pushMessage({ video: up.url, fileName: file.name, fileSize: file.size, text: caption }); }
+      if (up) { clearDraftIfSameChat(code, draftSnapshot); setSendStatus("", ""); return pushMessage({ video: up.url, fileName: file.name, fileSize: file.size, text: caption }, undefined, undefined, draftSnapshot); }
       showToast("Videos need cloud storage, which isn't reachable right now. If you just deployed, ask the owner to create the bc_video preset (see CLOUDINARY-UPLOAD-PRESETS.md).");
     })
     .catch((e) => { showToast((e && e.message) || "Couldn't send that video — try again."); })

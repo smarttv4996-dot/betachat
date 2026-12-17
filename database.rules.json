@@ -65,6 +65,9 @@
         "hideLastSeen": {
           ".validate": "newData.isBoolean()"
         },
+        "partner": {
+          ".validate": "!newData.exists() || ((auth.token.owner === true || root.child('ownerUids').child(auth.uid).val() === true) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 60 && newData.val() !== $key)"
+        },
         "fcmToken": {
           ".validate": "newData.isString() && newData.val().length <= 4096"
         },

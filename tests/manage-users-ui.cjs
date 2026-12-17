@@ -14,6 +14,8 @@ const start = html.indexOf('  <!-- MANAGE USERS (owner only) -->');
 const end = html.indexOf('  <!-- v91: OWNER-ONLY USER DELETION WIZARD', start);
 assert(start >= 0 && end > start, "Manage Users panel markup exists");
 const panel = html.slice(start, end);
+assert.match(panel, /class="modal manage-users-modal" aria-labelledby="manage-users-title"/, "Manage Users dialog is named by its heading");
+assert.match(panel, /<h3 id="manage-users-title">Manage users<\/h3>/, "Manage Users dialog title has the referenced id");
 
 const sampleUsers = {
   owner: "Example Owner",
@@ -106,6 +108,7 @@ async function resolveRequest(page, index, users = sampleUsers) {
             overflow: document.documentElement.scrollWidth - innerWidth,
             listOverflow: list.scrollWidth - list.clientWidth,
             modal: rect(modal), search: rect(search), done: rect(done),
+            dialogLabel: modal.getAttribute("aria-labelledby"), dialogTitle: document.getElementById(modal.getAttribute("aria-labelledby"))?.textContent,
             searchTextLeft: search.getBoundingClientRect().left + parseFloat(getComputedStyle(search).paddingLeft),
             searchIconRight: document.querySelector(".manage-users-searchbox > svg").getBoundingClientRect().right,
             list: { ...rect(list), scrollHeight: list.scrollHeight, clientHeight: list.clientHeight },
@@ -116,6 +119,7 @@ async function resolveRequest(page, index, users = sampleUsers) {
         });
         assert.equal(metrics.overflow, 0, `${viewport.width}px ${themeName}: no horizontal overflow`);
         assert(metrics.modal.width <= viewport.width, `${viewport.width}px ${themeName}: modal fits viewport`);
+        assert.equal(metrics.dialogTitle, "Manage users", `${viewport.width}px ${themeName}: dialog has an accessible name`);
         assert(metrics.search.width >= 200, `${viewport.width}px ${themeName}: search remains usable`);
         assert(metrics.searchTextLeft >= metrics.searchIconRight + 5, `${viewport.width}px ${themeName}: search text clears the icon`);
         assert.equal(metrics.rows.length, Object.keys(sampleUsers).length, `${viewport.width}px ${themeName}: real renderer creates all rows`);
