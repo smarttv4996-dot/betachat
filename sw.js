@@ -218,7 +218,9 @@
 //       nav, and landscape phones wider than 900px pushed received-message actions
 //       off-screen again.
 // v130: accessible form feedback, keyboard navigation, and visible focus states.
-const CACHE_NAME = "betachat-shell-v130";
+// v131: auth flow locking, username Enter submission, and corrected-field feedback.
+// v132: restrained chat, story, header-action, and attachment-menu motion polish.
+const CACHE_NAME = "betachat-shell-v132";
 const SHELL_URLS = [
   "./",
   "./index.html",

@@ -48,6 +48,20 @@ function json(status, data, extra) {
   return new Response(JSON.stringify(data), { status, headers });
 }
 
+function withStaticSecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  headers.set("x-frame-options", "DENY");
+  headers.set(
+    "content-security-policy-report-only",
+    "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+  );
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
 function upstreamBase(env) {
   const raw = (env && env.BETACHAT_UPSTREAM) || DEFAULT_UPSTREAM;
   let url;
@@ -147,6 +161,7 @@ export default {
 
     // Everything else is the existing static site — untouched.
     if (!env || !env.ASSETS) return new Response("Not found", { status: 404 });
-    return env.ASSETS.fetch(request);
+    const assetResponse = await env.ASSETS.fetch(request);
+    return withStaticSecurityHeaders(assetResponse);
   }
 };

@@ -10,7 +10,7 @@ owner/admin dashboard. No build step: the folder is the app.
 | **Live app** (main, production) | https://betachat.pages.dev |
 | **Testing site** | https://betachatvt.pages.dev |
 | **Download** | [Releases](../../releases) — `app-debug.apk` (Android) or `betachat-web.zip` |
-| **Source snapshot** | v130 · 18 December 2026 |
+| **Source snapshot** | v132 · 18 December 2026 |
 | **Project page** | https://smarttv4996-dot.github.io/betachat/ |
 
 Two Cloudflare Pages projects serve the same bundle:

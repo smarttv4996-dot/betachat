@@ -59,9 +59,15 @@ function safeStorageGet(key) {
 
 // ---------- helpers ----------
 function genCode() {
-  // 8 characters (was 5): invite codes are the only secret protecting a group
-  // from strangers, so make them impractical to guess.
-  return (Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10)).slice(0, 8).toUpperCase();
+  // Twelve base32 characters provide 60 bits of entropy. Masking is unbiased
+  // because the alphabet has exactly 32 characters.
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const cryptoApi = globalThis.crypto;
+  if (!cryptoApi || typeof cryptoApi.getRandomValues !== "function") {
+    throw new Error("Secure random number generation is unavailable.");
+  }
+  const bytes = cryptoApi.getRandomValues(new Uint8Array(12));
+  return Array.from(bytes, (byte) => alphabet[byte & 31]).join("");
 }
 const colorCache = new Map();
 function colorFromName(name) {
@@ -443,6 +449,9 @@ let hadAuthenticatedSession = false;
 // while a signup/claim flow it is already in progress; the flow itself sets
 // `username` and calls showApp() once its writes actually finish.
 let authFlowInProgress = false;
+let authRequestInProgress = false;
+let authRestorationInProgress = false;
+let authRestoredUid = null;
 let authSessionEpoch = 0;
 let activeChatCode = null;
 let activeChatData = null;
@@ -507,6 +516,42 @@ const googleUsernameCancelLink = el("google-username-cancel-link");
 const authGoogleRow = el("auth-google-row");
 const authCardTitle = el("auth-card-title");
 const authCardSubtitle = el("auth-card-subtitle");
+
+function syncAuthControlState() {
+  const disabled = authFlowInProgress || authRequestInProgress || authRestorationInProgress;
+  signinBtn.disabled = disabled;
+  signupBtn.disabled = disabled;
+  googleSigninBtn.disabled = disabled;
+}
+function beginAuthRequest() {
+  authRequestInProgress = true;
+  authRestoredUid = null;
+  syncAuthControlState();
+}
+function finishAuthRequest() {
+  const user = firebase.auth().currentUser;
+  if (user && authRestoredUid !== user.uid) {
+    // Auth may resolve just before its state observer begins async account restore.
+    authRestorationInProgress = true;
+  } else {
+    authRequestInProgress = false;
+    authRestorationInProgress = false;
+  }
+  syncAuthControlState();
+}
+function finishAuthRestoration(user) {
+  if (firebase.auth().currentUser !== user) return;
+  authRestoredUid = user.uid;
+  authRequestInProgress = false;
+  authRestorationInProgress = false;
+  syncAuthControlState();
+}
+function clearAuthRequest() {
+  authRequestInProgress = false;
+  authRestorationInProgress = false;
+  authRestoredUid = null;
+  syncAuthControlState();
+}
 const avatarMe = el("avatar-me");
 const sidebarUserName = el("sidebar-user-name");
 const editProfileBtn = el("edit-profile-btn");
@@ -1029,16 +1074,22 @@ function init() {
       hadAuthenticatedSession = true;
       refreshOwnerClaim().then(ensureOwnerIdentity);
       const epoch = ++authSessionEpoch;
+      authRestorationInProgress = true;
+      authRestoredUid = null;
+      syncAuthControlState();
       restoreAuthenticatedAccount(user, epoch).catch((err) => {
         if (epoch !== authSessionEpoch || firebase.auth().currentUser !== user) return;
         const message = accountSetupMessage(err);
         username = null;
         screenApp.classList.add("hidden");
         screenLogin.classList.remove("hidden");
-        firebase.auth().signOut().then(() => { signinError.textContent = message; }).catch(() => { signinError.textContent = message; });
+        return firebase.auth().signOut().then(() => { signinError.textContent = message; }).catch(() => { signinError.textContent = message; });
+      }).finally(() => {
+        if (epoch === authSessionEpoch) finishAuthRestoration(user);
       });
     } else {
       ++authSessionEpoch;
+      clearAuthRequest();
       const sessionEnded = hadAuthenticatedSession;
       hadAuthenticatedSession = false;
       username = null;
@@ -1297,6 +1348,14 @@ function resetFormFieldGroup(error, fields) {
   fields.forEach((field) => field.removeAttribute("aria-invalid"));
 }
 
+// Clear a shared auth error as soon as the field being corrected changes. Keep
+// the peer invalid while it still needs attention; clearing the whole group on
+// every keystroke makes a second invalid field look valid to assistive tech.
+signinUsername.addEventListener("input", () => clearFormFieldError(signinError, signinUsername, [signinUsername, signinPassword]));
+signinPassword.addEventListener("input", () => clearFormFieldError(signinError, signinPassword, [signinUsername, signinPassword]));
+forgotUsername.addEventListener("input", () => clearFormFieldError(forgotError, forgotUsername));
+googleUsername.addEventListener("input", () => clearFormFieldError(googleUsernameError, googleUsername));
+
 // ---------- forgot password ----------
 forgotPasswordLink.addEventListener("click", (e) => {
   e.preventDefault();
@@ -1358,10 +1417,11 @@ function doForgotPassword() {
 
 // ---------- sign in ----------
 signinBtn.addEventListener("click", doSignIn);
+signinUsername.addEventListener("keydown", (e) => { if (e.key === "Enter") doSignIn(); });
 signinPassword.addEventListener("keydown", (e) => { if (e.key === "Enter") doSignIn(); });
 
 function doSignIn() {
-  if (signinBtn.disabled || googleSigninBtn.disabled || authFlowInProgress) return;
+  if (signinBtn.disabled || googleSigninBtn.disabled || authFlowInProgress || authRequestInProgress || authRestorationInProgress) return;
   const name = signinUsername.value.trim();
   const password = signinPassword.value;
   resetFormFieldGroup(signinError, [signinUsername, signinPassword]);
@@ -1369,7 +1429,10 @@ function doSignIn() {
     showFormFieldError(signinError, name ? signinPassword : signinUsername, "Enter your username or email and password.");
     return;
   }
-  signinBtn.disabled = true;
+  beginAuthRequest();
+  // Email sign-in and Google popup must be mutually exclusive. Firebase can
+  // emit auth-state changes while either flow is still resolving; allowing the
+  // other button through here can make two account transitions race.
   resolveSigninEmail(name)
     .then((email) => firebase.auth().signInWithEmailAndPassword(email, password))
     .catch((err) => {
@@ -1385,7 +1448,7 @@ function doSignIn() {
         signinError.textContent = "We couldn't sign you in with those details.";
       }
     })
-    .finally(() => { signinBtn.disabled = false; });
+    .finally(finishAuthRequest);
 }
 
 // ---------- sign up ----------
@@ -1412,7 +1475,7 @@ signupEmail.addEventListener("input", () => clearSignupFieldError(signupEmail, /
 signupPassword.addEventListener("input", () => clearSignupFieldError(signupPassword, signupPassword.value.length >= 6));
 
 function doSignUp() {
-  if (signupBtn.disabled || googleSigninBtn.disabled || authFlowInProgress) return;
+  if (signupBtn.disabled || googleSigninBtn.disabled || authFlowInProgress || authRequestInProgress || authRestorationInProgress) return;
   const name = signupUsername.value.trim();
   const email = signupEmail.value.trim();
   const password = signupPassword.value;
@@ -1430,9 +1493,9 @@ function doSignUp() {
   const key = keyFor(name);
   if (RESERVED_USERNAMES.includes(key) || PROTECTED_USERNAMES.includes(key)) return showSignupFieldError(signupUsername, "That username is reserved.");
   const signupLabel = signupBtn.textContent;
-  signupBtn.disabled = true;
   signupBtn.textContent = "Creating account…";
   authFlowInProgress = true;
+  syncAuthControlState();
   let authCreated = false;
   // Do not use the anonymous email lookup as a registration authority. The
   // server reserves both UID and username; an interrupted attempt is retryable.
@@ -1462,7 +1525,11 @@ function doSignUp() {
         signupError.textContent = message;
       });
     })
-    .finally(() => { authFlowInProgress = false; signupBtn.disabled = false; signupBtn.textContent = signupLabel; });
+    .finally(() => {
+      authFlowInProgress = false;
+      syncAuthControlState();
+      signupBtn.textContent = signupLabel;
+    });
 }
 
 // ---------- Google sign-in ----------
@@ -1473,10 +1540,10 @@ function isGoogleUser(user) {
 googleSigninBtn.addEventListener("click", doGoogleSignIn);
 
 function doGoogleSignIn() {
-  if (googleSigninBtn.disabled || signinBtn.disabled || authFlowInProgress) return;
+  if (googleSigninBtn.disabled || signinBtn.disabled || authFlowInProgress || authRequestInProgress || authRestorationInProgress) return;
   signinError.textContent = "";
   signupError.textContent = "";
-  googleSigninBtn.disabled = true;
+  beginAuthRequest();
   const provider = new firebase.auth.GoogleAuthProvider();
   firebase.auth().signInWithPopup(provider)
     .catch((err) => {
@@ -1501,7 +1568,7 @@ function doGoogleSignIn() {
       signinError.textContent = msg;
       signupError.textContent = msg;
     })
-    .finally(() => { googleSigninBtn.disabled = false; });
+    .finally(finishAuthRequest);
 }
 
 function showGoogleUsernamePane() {
@@ -1535,7 +1602,7 @@ googleUsernameBtn.addEventListener("click", claimGoogleUsername);
 googleUsername.addEventListener("keydown", (e) => { if (e.key === "Enter") claimGoogleUsername(); });
 
 function claimGoogleUsername() {
-  if (googleUsernameBtn.disabled || authFlowInProgress) return;
+  if (googleUsernameBtn.disabled || authFlowInProgress || authRequestInProgress || authRestorationInProgress) return;
   const user = firebase.auth().currentUser;
   if (!user) { switchAuthTab("signin"); return; }
   const name = googleUsername.value.trim();
@@ -1545,6 +1612,7 @@ function claimGoogleUsername() {
   if (RESERVED_USERNAMES.includes(key) || PROTECTED_USERNAMES.includes(key)) { showFormFieldError(googleUsernameError, googleUsername, "That username is reserved."); return; }
   googleUsernameBtn.disabled = true;
   authFlowInProgress = true;
+  syncAuthControlState();
   setupAccount(user, name)
     .then((account) => user.updateProfile({ displayName: account.name }).catch(() => {}).then(() => account))
     .then((account) => {
@@ -1556,7 +1624,7 @@ function claimGoogleUsername() {
       showApp();
     })
     .catch((err) => { googleUsernameError.textContent = accountSetupMessage(err); })
-    .finally(() => { authFlowInProgress = false; googleUsernameBtn.disabled = false; });
+    .finally(() => { authFlowInProgress = false; syncAuthControlState(); googleUsernameBtn.disabled = false; });
 }
 
 // Firebase keys can't contain ".", "#", "$", "[", "]", "/" — sanitize for use as a db key
@@ -3028,7 +3096,7 @@ function loadOwnerDiagnostics() {
   DIAG_VALUE_IDS.forEach((id) => { const n = el(id); if (n) n.classList.add("is-pending"); });
   if (ownerDiagStatus) { ownerDiagStatus.hidden = false; ownerDiagStatus.textContent = "Checking live usage…"; }
   ownerTools("diagnostics-summary").then((d) => {
-    diagSet("owner-diag-version", "v130 (" + (d.swNamespace || "betachat-shell-v130") + ")");
+    diagSet("owner-diag-version", "v132 (" + (d.swNamespace || "betachat-shell-v132") + ")");
     diagSet("owner-diag-rules", d.rulesShaExpected ? d.rulesShaExpected.slice(0, 12) + "…" : "—");
     diagSet("owner-diag-backend", d.bundle || "—");
     const c = d.counts || {};
@@ -5801,7 +5869,13 @@ createBtn.addEventListener("click", () => {
   const name = createNameInput.value.trim();
   clearFormFieldError(createError, createNameInput);
   if (!name) { showFormFieldError(createError, createNameInput, "Name your chat."); return; }
-  const code = genCode();
+  let code;
+  try {
+    code = genCode();
+  } catch (_) {
+    createError.textContent = "Couldn't create a secure invite code. Please reopen BetaChat and try again.";
+    return;
+  }
   const group = {
     name,
     description: createDescriptionInput.value.trim(),

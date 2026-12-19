@@ -47,7 +47,19 @@ const peerField = makeField();
 const error = { textContent: "" };
 const helper = app.slice(app.indexOf("function showFormFieldError("), app.indexOf("// ---------- forgot password ----------"));
 check(() => assert.ok(helper.startsWith("function showFormFieldError("), "helper exists"));
-const helperContext = { document: { querySelectorAll: () => [] } };
+const signinUsernameField = makeField(), signinPasswordField = makeField();
+const forgotUsernameField = makeField(), googleUsernameField = makeField();
+const helperContext = {
+  document: { querySelectorAll: () => [] },
+  signinUsername: signinUsernameField,
+  signinPassword: signinPasswordField,
+  signinError: { textContent: "" },
+  forgotUsername: forgotUsernameField,
+  forgotError: { textContent: "" },
+  googleUsername: googleUsernameField,
+  googleUsernameError: { textContent: "" },
+  clearFormFieldError() {},
+};
 vm.runInNewContext(helper, helperContext);
 check(() => {
   helperContext.showFormFieldError(error, field, "Required");
@@ -62,6 +74,12 @@ check(() => {
   assert.equal(error.textContent, "");
   assert.equal(field.attrs["aria-invalid"], undefined);
   assert.equal(peerField.attrs["aria-invalid"], undefined, "group reset clears every stale invalid state");
+});
+check(() => {
+  helperContext.showFormFieldError(helperContext.signinError, signinUsernameField, "Enter your username.");
+  helperContext.signinUsername.handlers.input();
+  assert.equal(signinUsernameField.attrs["aria-invalid"], undefined, "editing sign-in username clears its invalid state");
+  assert.equal(helperContext.signinError.textContent, "", "editing the only invalid sign-in field clears shared feedback");
 });
 check(() => assert.match(app, /function switchAuthTab\(mode\)[\s\S]*?resetFormFieldGroup\(signinError, \[signinUsername, signinPassword\]\)/, "auth tab changes reset invalid state"));
 check(() => assert.match(app, /function openProfileModal\(\) \{\s*resetFormFieldGroup\(profileError, \[profileNameInput, profileStatusInput, profileBioInput, profileBirthdayMonth, profileBirthdayDay\]\)/, "opening the profile editor resets stale invalid state"));
@@ -118,6 +136,8 @@ birthdayMonth.value = "02"; birthdayDay.value = "29";
 const birthdayError = { textContent: "That month doesn't have that many days." };
 const birthdayContext = { profileBirthdayMonth: birthdayMonth, profileBirthdayDay: birthdayDay, profileError: birthdayError,
   profileNameInput: makeField(), profileStatusInput: makeField(), profileBioInput: makeField(), daysInMonth(m) { return [31, 29, 31, 30][m - 1] || 31; },
+  signinUsername: makeField(), signinPassword: makeField(), signinError: { textContent: "" },
+  forgotUsername: makeField(), forgotError: { textContent: "" }, googleUsername: makeField(), googleUsernameError: { textContent: "" },
   clearFormFieldError: helperContext.clearFormFieldError };
 vm.runInNewContext(helper + birthdayHandler, birthdayContext);
 check(() => {

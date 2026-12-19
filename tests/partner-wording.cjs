@@ -1,7 +1,8 @@
 // Verify no "tag"/"tagged"/"married" wording remains in the partner feature.
 // "wife" is allowed on purpose: she is treated as his wife, not as a tagged account.
 const fs = require("fs");
-const root = "D:/Default Project/agent_workspace/betachat-repo";
+const path = require("path");
+const root = path.join(__dirname, "..");
 const app = fs.readFileSync(root + "/js/app.js", "utf8");
 const html = fs.readFileSync(root + "/index.html", "utf8");
 
